@@ -24,7 +24,8 @@ data class RunSample(
  * A recording turned into its structure, by standard methods put together (deterministic: the
  * same recording always gives the same structure):
  *
- * 1. Readings are put in 5-second bins; empty or standing bins are pauses. Grade comes from the
+ * 1. Readings are put in 5-second bins; a bin with no reading between readings at most 10 s apart
+ *    is filled between them, a longer silence or a standing bin is a pause. Grade comes from the
  *    smoothed altitude over at least 20 m, and grade-adjusted speed from Minetti et al. (2002),
  *    the energy cost of running on slopes.
  * 2. Laps the user or a structured workout made are kept as boundaries; inside them change points
@@ -49,13 +50,15 @@ data class RunSample(
  */
 object RunAnalysis {
     /** Raise whenever the result for the same recording changes, so stored structures are made again. */
-    const val VERSION = 3
+    const val VERSION = 4
     const val BIN = 5
 
     private const val RECORD = 20
     private const val LAP = 19
     private const val MOVING_MPS = 0.6
     private const val PAUSE_BINS = 6
+    /** The longest silence between two readings that is still running on, not a pause (seconds). */
+    private const val MAX_FILL_S = 10L
     private const val MIN_POINTS = 4
     private const val MERGE_PACE = 10.0
     /** A segment shorter than this joins a neighbour unless its pace is a level apart from both. */
@@ -157,6 +160,7 @@ object RunAnalysis {
             levels = levels.map { round3(it.mean) },
             paceErrorRms = round1(rms),
             unevenS = segments.filter { it.variable }.sumOf { it.endS - it.startS },
+            filledS = bins.filledS,
         )
     }
 
@@ -197,6 +201,8 @@ object RunAnalysis {
         val hr: DoubleArray,
         val cadence: DoubleArray,
         val power: DoubleArray,
+        /** Seconds of bins with no reading of their own, filled between their neighbours. */
+        val filledS: Int = 0,
     ) {
         val indices get() = 0 until size
 
@@ -214,13 +220,39 @@ object RunAnalysis {
                 val n = (sorted.last().t / BIN + 1).toInt()
                 fun nan() = DoubleArray(n) { Double.NaN }
                 val speed = nan(); val hr = nan(); val alt = nan(); val dist = nan(); val cad = nan(); val pow = nan()
+                // The first and last reading in each bin (seconds), -1 for a bin with none.
+                val firstT = LongArray(n) { -1 }
+                val lastT = LongArray(n) { -1 }
                 sorted.groupBy { (it.t / BIN).toInt() }.forEach { (b, group) ->
+                    firstT[b] = group.first().t
+                    lastT[b] = group.last().t
                     group.mapNotNull { it.speed }.takeIf { it.isNotEmpty() }?.let { speed[b] = it.average() }
                     group.mapNotNull { it.hr }.takeIf { it.isNotEmpty() }?.let { hr[b] = it.average() }
                     group.mapNotNull { it.altitudeM }.takeIf { it.isNotEmpty() }?.let { alt[b] = it.average() }
                     group.mapNotNull { it.distanceM }.takeIf { it.isNotEmpty() }?.let { dist[b] = it.max() }
                     group.mapNotNull { it.cadence }.filter { it > 0 }.takeIf { it.isNotEmpty() }?.let { cad[b] = it.average() }
                     group.mapNotNull { it.power }.takeIf { it.isNotEmpty() }?.let { pow[b] = it.average() }
+                }
+                // Watches recording "smart" (Garmin's default) write a reading every 1–10 s, not every
+                // second, so a 5-s bin can get none while the runner runs on. Such a bin, between
+                // two readings at most MAX_FILL_S apart, takes the straight line between its
+                // neighbours; a longer silence stays empty, a pause (in the recordings checked, the
+                // longer gaps were all standing still). Without this a fifth of a steady run was
+                // counted as standing.
+                var filled = 0
+                var prev = -1
+                for (b in 0 until n) {
+                    if (firstT[b] < 0) continue
+                    if (prev >= 0 && b - prev > 1 && firstT[b] - lastT[prev] <= MAX_FILL_S) {
+                        for (k in prev + 1 until b) {
+                            val w = (k - prev).toDouble() / (b - prev)
+                            for (a in listOf(speed, hr, alt, dist, cad, pow)) {
+                                if (!a[prev].isNaN() && !a[b].isNaN()) a[k] = a[prev] + (a[b] - a[prev]) * w
+                            }
+                        }
+                        filled += b - prev - 1
+                    }
+                    prev = b
                 }
                 // No speed field: from the distance covered.
                 for (b in 1 until n) if (speed[b].isNaN() && !dist[b].isNaN()) {
@@ -232,7 +264,7 @@ object RunAnalysis {
                 val smooth = movingAverage(alt, 5)
                 val grade = DoubleArray(n) { b -> gradeAt(b, smooth, dist) }
                 val gap = DoubleArray(n) { b -> if (speed[b].isNaN()) Double.NaN else speed[b] * minettiFactor(grade[b]) }
-                return Bins(n, moving, speed, gap, grade, smooth, dist, hr, cad, pow)
+                return Bins(n, moving, speed, gap, grade, smooth, dist, hr, cad, pow, filled * BIN)
             }
 
             /** Rise over run between bins at least 20 m apart around [b] (up to 30 s each side), or flat when unknown. */

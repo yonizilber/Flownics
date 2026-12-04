@@ -201,8 +201,9 @@ object StageTimeline {
 object SetDefaults {
     /**
      * What the log fields show before the user touches them: what was already logged for this step
-     * (when going back), otherwise the plan, with the weight carried over from an earlier set of the
-     * same exercise today (so a change on set 1 sticks for set 2), then from the last workout.
+     * (when going back); otherwise reps and weight as done in the latest earlier set (or round) of
+     * the same exercise today, so round 2 starts from what round 1 really was; for the first set,
+     * the plan, then the last workout.
      */
     fun forStep(step: WorkStep, stepIndex: Int, logs: Map<Int, SetLog>, lastTime: SetLog?): SetTarget {
         logs[stepIndex]?.takeUnless { it.skipped }?.let { return it.actual }
@@ -213,7 +214,7 @@ object SetDefaults {
         val last = lastTime?.actual
         val target = step.target
         return SetTarget(
-            reps = target.reps ?: earlier?.reps ?: last?.reps,
+            reps = earlier?.reps ?: target.reps ?: last?.reps,
             seconds = target.seconds,
             weightKg = earlier?.weightKg ?: target.weightKg ?: last?.weightKg,
             distanceMeters = target.distanceMeters ?: earlier?.distanceMeters ?: last?.distanceMeters,

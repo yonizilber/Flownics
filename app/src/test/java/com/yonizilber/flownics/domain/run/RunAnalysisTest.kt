@@ -157,6 +157,25 @@ class RunAnalysisTest {
     }
 
     @Test
+    fun aWatchRecordingEveryFewSecondsIsStillRunningAllTheWay() {
+        // Smart recording, as in the user's watch: readings 1 to 9 s apart (many 5-s bins get none).
+        val gaps = intArrayOf(1, 7, 3, 9, 2, 6, 8, 4, 5, 7)
+        var next = 0
+        var k = 0
+        val sparse = run({ 3.0 }, 1800).filter { s ->
+            (s.t.toInt() == next).also { if (it) next += gaps[k++ % gaps.size] }
+        }
+        val s = checkNotNull(RunAnalysis.analyze(sparse))
+        assertEquals(RunType.STEADY, s.type)
+        assertEquals(s.durationS.toDouble(), s.movingS.toDouble(), 10.0)
+        assertTrue("filled: ${s.filledS}", s.filledS > 0)
+        assertEquals(5400.0, s.distanceM.toDouble(), 60.0)
+        // A longer silence is still a stop, not filled.
+        val stopped = checkNotNull(RunAnalysis.analyze(sparse.filter { it.t !in 900L..930L }))
+        assertTrue("moving ${stopped.movingS}", stopped.movingS <= s.movingS - 20)
+    }
+
+    @Test
     fun theSameRecordingAlwaysGivesTheSameStructure() {
         val samples = run({ t -> if (t % 600 < 300) 3.0 else 3.6 }, 3000)
         assertEquals(RunAnalysis.analyze(samples), RunAnalysis.analyze(samples))

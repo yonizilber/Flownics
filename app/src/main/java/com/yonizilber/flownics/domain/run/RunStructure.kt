@@ -92,4 +92,6 @@ data class RunStructure(
     val paceErrorRms: Double,
     /** Time in segments too uneven for a line (told by percentiles instead). */
     val unevenS: Int = 0,
+    /** Time with no reading of its own (the watch recorded less often), filled between neighbouring readings. */
+    val filledS: Int = 0,
 )

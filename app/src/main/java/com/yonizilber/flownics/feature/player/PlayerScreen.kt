@@ -451,6 +451,7 @@ private fun RestContent(
                 else -> stringResource(R.string.player_rest)
             },
             color = MaterialTheme.colorScheme.tertiary,
+            showTotal = true,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { onAdjust(-ADJUST_SECONDS) }) { Text(stringResource(R.string.player_minus_seconds, ADJUST_SECONDS)) }
@@ -535,7 +536,7 @@ private fun LaneRow(lane: LaneControls, hasExercise: Boolean) {
 }
 
 @Composable
-private fun TimerRing(phase: Phase, label: String?, color: Color) {
+private fun TimerRing(phase: Phase, label: String?, color: Color, showTotal: Boolean = false) {
     val now = rememberNow(phase)
     val remaining = WorkoutPlayer.remainingMs(phase, now) ?: return
     // Past zero on a step that waits for the user: the time over, counting up, until they move on.
@@ -552,6 +553,11 @@ private fun TimerRing(phase: Phase, label: String?, color: Color) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.player_overtime), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                 Text("−" + formatClock((over / 1000).toInt()), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.error)
+                if (showTotal) {
+                    WorkoutPlayer.totalMs(phase)?.let { total ->
+                        Text(stringResource(R.string.player_rest_so_far, formatClock(((total + over) / 1000).toInt())), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
         }
         return
@@ -574,6 +580,14 @@ private fun TimerRing(phase: Phase, label: String?, color: Color) {
                 style = MaterialTheme.typography.displayLarge,
                 fontWeight = FontWeight.Medium,
             )
+            // The whole rest, as changed with − / + (the lead-in's 3 s are no rest).
+            if (showTotal && phase !is Phase.LeadIn) {
+                Text(
+                    stringResource(R.string.player_rest_of, formatClock(((total + 999) / 1000).toInt())),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

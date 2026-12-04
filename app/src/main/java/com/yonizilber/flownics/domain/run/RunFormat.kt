@@ -42,7 +42,8 @@ object RunFormat {
         appendLine(
             "${km(s.distanceM)} km, moving ${clock(s.movingS)} of ${clock(s.durationS)}; type ${s.type.name.lowercase()}. " +
                 (if (s.source == SegmentSource.LAPS_AND_DETECTED) "Segments: the watch's workout or manual laps, split further where the pace changed. " else "Segments: where the pace changed (auto-laps ignored). ") +
-                "From ${s.binSeconds}-s data; " +
+                "From ${s.binSeconds}-s data" +
+                (if (s.filledS > 0) " (the watch wrote a reading every few seconds: ${clock(s.filledS)} of bins with none of their own were filled between readings up to 10 s apart)" else "") + "; " +
                 (if (s.unevenS >= s.movingS - s.binSeconds) "all of it too uneven for a line, told by percentiles."
                 else "the segments' lines are off the data by ±${s.paceErrorRms} s/km (RMS)" + (if (s.unevenS > 0) "; ${clock(s.unevenS)} too uneven for a line, told by percentiles." else ".")),
         )

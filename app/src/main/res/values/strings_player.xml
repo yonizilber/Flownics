@@ -11,6 +11,8 @@
     <string name="player_minus_seconds">−%1$d s</string>
     <string name="player_plus_seconds">+%1$d s</string>
     <string name="player_details">Exercise details</string>
+    <string name="player_rest_of">of %1$s</string>
+    <string name="player_rest_so_far">Rest in all: %1$s</string>
     <string name="player_elapsed">Time in this set: %1$s</string>
     <string name="player_side_left">Left side</string>
     <string name="player_side_right">Right side</string>

@@ -165,6 +165,16 @@ class WorkoutPlayerTest {
     }
 
     @Test
+    fun theNextRoundStartsFromWhatTheLastRoundReallyWas() {
+        // Planned 10, done 9 with 5 kg in round 1: round 2 shows 9 and 5 kg, not the plan again.
+        val round2 = reps(2).copy(target = SetTarget(reps = 10))
+        val round1 = log(stepIndex = 0, actual = SetTarget(reps = 9, weightKg = 5.0))
+        assertEquals(SetTarget(reps = 9, weightKg = 5.0), SetDefaults.forStep(round2, 6, mapOf(0 to round1), lastTime = null))
+        // The first round still starts from the plan.
+        assertEquals(SetTarget(reps = 10), SetDefaults.forStep(round2, 0, emptyMap(), lastTime = null))
+    }
+
+    @Test
     fun setDefaultsFallBackToLastTimeAndPreferWhatWasAlreadyLogged() {
         val noTarget = reps(1).copy(target = SetTarget())
         val lastTime = log(stepIndex = 4, actual = SetTarget(reps = 8, weightKg = 37.5))
