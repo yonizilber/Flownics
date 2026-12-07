@@ -11,6 +11,7 @@
     <string name="duration_seconds">%1$d שנ\'</string>
 
     <string name="overview_start">התחל אימון</string>
+    <string name="overview_tap_hint">לחיצה על תרגיל פותחת את הפרטים שלו: הוראות, דגשים, תמונות וסטים קודמים.</string>
     <string name="overview_estimated">זמן משוער</string>
     <string name="overview_steps">שלבים</string>
     <string name="overview_exercises">תרגילים</string>

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,14 +28,19 @@ import com.yonizilber.flownics.domain.workout.Side
 import com.yonizilber.flownics.domain.workout.WorkStep
 import com.yonizilber.flownics.domain.workout.WorkoutStep
 
-/** One line of the workout timeline: a set to do, or a (possibly active) rest. */
+/**
+ * One line of the workout timeline: a set to do, or a (possibly active) rest. With
+ * [onOpenExercise], tapping it opens the exercise (the one done in a rest, for a rest).
+ */
 @Composable
-fun StepRow(step: WorkoutStep, library: Map<Long, Exercise>, modifier: Modifier = Modifier) {
+fun StepRow(step: WorkoutStep, library: Map<Long, Exercise>, modifier: Modifier = Modifier, onOpenExercise: ((Long) -> Unit)? = null) {
     when (step) {
         is WorkStep -> {
             val exercise = library[step.exerciseId]
             Row(
-                modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
+                modifier = modifier.fillMaxWidth()
+                    .then(if (onOpenExercise != null && exercise != null) Modifier.clickable { onOpenExercise(exercise.id) } else Modifier)
+                    .padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -57,12 +64,15 @@ fun StepRow(step: WorkoutStep, library: Map<Long, Exercise>, modifier: Modifier 
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (onOpenExercise != null && exercise != null) OpenIcon()
             }
         }
         is RestStep -> {
             val active = step.activeExerciseId?.let { library[it] }
             Row(
-                modifier = modifier.fillMaxWidth().padding(vertical = 2.dp),
+                modifier = modifier.fillMaxWidth()
+                    .then(if (onOpenExercise != null && active != null) Modifier.clickable { onOpenExercise(active.id) } else Modifier)
+                    .padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -89,8 +99,21 @@ fun StepRow(step: WorkoutStep, library: Map<Long, Exercise>, modifier: Modifier 
                     color = if (active != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+                if (onOpenExercise != null && active != null) OpenIcon()
             }
         }
     }
+}
+
+/** Says the row opens the exercise's details. */
+@Composable
+private fun OpenIcon() {
+    Icon(
+        Icons.Outlined.Info,
+        contentDescription = stringResource(R.string.player_details),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(20.dp),
+    )
 }

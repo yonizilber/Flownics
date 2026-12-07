@@ -148,6 +148,7 @@ private fun MainScaffold(
                     onAiVariation = { id -> navController.navigate(Destination.AiWorkoutGenerate.createRoute(id)) },
                     onAskAi = { id -> navController.navigate(Destination.Coach.aboutWorkout(id)) },
                     onShare = { id -> navController.navigate(Destination.Share.workout(id)) },
+                    onOpenExercise = { id -> navController.navigate(Destination.ExerciseDetail.createRoute(id)) },
                 )
             }
             composable(Destination.Player.route) {

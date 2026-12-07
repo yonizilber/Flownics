@@ -14,6 +14,7 @@
 
     <!-- Overview -->
     <string name="overview_start">Start workout</string>
+    <string name="overview_tap_hint">Tap an exercise to see how it\'s done: instructions, cues, photos and past sets.</string>
     <string name="overview_estimated">Estimated time</string>
     <string name="overview_steps">Steps</string>
     <string name="overview_exercises">Exercises</string>

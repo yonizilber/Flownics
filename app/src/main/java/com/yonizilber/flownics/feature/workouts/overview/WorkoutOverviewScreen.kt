@@ -76,6 +76,8 @@ fun WorkoutOverviewScreen(
     onAiVariation: (Long) -> Unit,
     onAskAi: (Long) -> Unit,
     onShare: (Long) -> Unit,
+    /** An exercise's details, to go over the workout before doing it. */
+    onOpenExercise: (Long) -> Unit = {},
     viewModel: WorkoutOverviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -228,6 +230,7 @@ fun WorkoutOverviewScreen(
                             stepCount = s.compiled.steps.size,
                         )
                         WarningList(s.compiled.warnings, s.template.blocks, s.library)
+                        Text(stringResource(R.string.overview_tap_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 itemsIndexed(s.compiled.steps) { index, step ->
@@ -243,7 +246,7 @@ fun WorkoutOverviewScreen(
                             modifier = Modifier.padding(vertical = 8.dp),
                         )
                     }
-                    StepRow(step, s.library)
+                    StepRow(step, s.library, onOpenExercise = onOpenExercise)
                 }
             }
         }
