@@ -175,4 +175,54 @@
     <string name="wedit_style">Style</string>
     <string name="detail_family_default">default</string>
     <string name="detail_family_make_default">Make this the default</string>
+    <!-- Duplicates and merging -->
+    <string name="dup_title">Duplicates</string>
+    <string name="dup_explain">Exercises that look entered twice. Merging moves everything to the one kept: workouts, the history of sets, styles and notes, and it takes whatever only the other had. The other is then deleted. This can\'t be undone.</string>
+    <string name="dup_none">No duplicates found.</string>
+    <plurals name="dup_auto_title">
+        <item quantity="one">One group with the same name</item>
+        <item quantity="other">%1$d groups with the same name</item>
+    </plurals>
+    <string name="dup_auto_body">Same name and measured the same way: each merges into the one suggested (the one without a copy number, with more history). Change the choice in a group below first if you like.</string>
+    <string name="dup_merge_all">Merge them all</string>
+    <string name="dup_same_name">Same name</string>
+    <string name="dup_similar">Similar names: take a look first</string>
+    <string name="dup_keep_which">Keep:</string>
+    <string name="dup_open">Open</string>
+    <plurals name="dup_sets">
+        <item quantity="one">1 set logged</item>
+        <item quantity="other">%1$d sets logged</item>
+    </plurals>
+    <plurals name="dup_workouts">
+        <item quantity="one">in 1 workout</item>
+        <item quantity="other">in %1$d workouts</item>
+    </plurals>
+    <string name="dup_style_of">style of %1$s</string>
+    <string name="dup_modes_differ">Measured differently (reps, time…): after merging, the history mixes both.</string>
+    <string name="dup_not_duplicates">Not duplicates</string>
+    <string name="dup_merge">Merge</string>
+    <plurals name="dup_confirm_title">
+        <item quantity="one">Merge 1 exercise?</item>
+        <item quantity="other">Merge %1$d exercises?</item>
+    </plurals>
+    <string name="dup_confirm_body">Workouts, history and styles move to the one kept; the others are deleted. This can\'t be undone.</string>
+    <plurals name="dup_done">
+        <item quantity="one">Merged 1 exercise: %2$d sets and %3$d workouts moved.</item>
+        <item quantity="other">Merged %1$d exercises: %2$d sets and %3$d workouts moved.</item>
+    </plurals>
+    <string name="dup_blocked">A workout is under way: merging waits until it ends (%1$d merged before that).</string>
+    <string name="dup_failed">Merging stopped (%1$d merged before that; the one that failed was left as it was): %2$s</string>
+    <string name="dup_ok">OK</string>
+    <plurals name="dup_found">
+        <item quantity="one">1 possible duplicate</item>
+        <item quantity="other">%1$d possible duplicates</item>
+    </plurals>
+    <string name="merge_menu">Merge into another exercise…</string>
+    <string name="merge_pick_title">Merge into…</string>
+    <string name="merge_pick_hint">The exercise chosen stays; this one moves into it and is deleted.</string>
+    <string name="merge_pick_similar">Similar names</string>
+    <string name="merge_confirm_title">Merge?</string>
+    <string name="merge_confirm_body">“%1$s” goes into “%2$s”: its workouts, history and styles move there, and what only it had is added. “%1$s” is then deleted. This can\'t be undone.</string>
+    <string name="merge_blocked">A workout is under way: merge after it ends.</string>
+    <string name="merge_failed_title">Not merged</string>
 </resources>

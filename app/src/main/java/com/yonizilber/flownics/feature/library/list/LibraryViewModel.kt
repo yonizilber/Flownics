@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.update
 import com.yonizilber.flownics.domain.library.ExerciseFamily
 import com.yonizilber.flownics.domain.library.Families
 import javax.inject.Inject
+import com.yonizilber.flownics.data.repository.ExerciseMerger
+import com.yonizilber.flownics.domain.library.ExerciseMerge
 
 data class LibraryUiState(
     val loading: Boolean = true,
@@ -39,7 +41,13 @@ data class LibraryUiState(
 class LibraryViewModel @Inject constructor(
     repository: ExerciseRepository,
     @ApplicationContext private val context: Context,
+    merger: ExerciseMerger,
 ) : ViewModel() {
+
+    /** How many groups of exercises look entered twice (pairs the user called different left out). */
+    val duplicateGroups: StateFlow<Int> = combine(repository.observeAll(), merger.dismissed) { all, dismissed ->
+        ExerciseMerge.suggestions(all, emptyMap(), dismissed).size
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private val filter = MutableStateFlow(ExerciseFilter())
 

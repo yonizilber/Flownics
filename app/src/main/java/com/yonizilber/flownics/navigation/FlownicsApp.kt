@@ -53,6 +53,7 @@ import com.yonizilber.flownics.feature.settings.CalendarSettingsScreen
 import com.yonizilber.flownics.feature.library.detail.ExerciseDetailScreen
 import com.yonizilber.flownics.feature.library.edit.ExerciseEditScreen
 import com.yonizilber.flownics.feature.library.list.LibraryScreen
+import com.yonizilber.flownics.feature.library.duplicates.DuplicatesScreen
 import com.yonizilber.flownics.feature.library.muscle.MuscleExercisesScreen
 import com.yonizilber.flownics.feature.player.PlayerScreen
 import com.yonizilber.flownics.feature.settings.SettingsScreen
@@ -182,6 +183,13 @@ private fun MainScaffold(
                 LibraryScreen(
                     onExerciseClick = { id -> navController.navigate(Destination.ExerciseDetail.createRoute(id)) },
                     onAddClick = { navController.navigate(Destination.ExerciseEdit.createRoute()) },
+                    onDuplicates = { navController.navigate(Destination.Duplicates.route) },
+                )
+            }
+            composable(Destination.Duplicates.route) {
+                DuplicatesScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenExercise = { id -> navController.navigate(Destination.ExerciseDetail.createRoute(id)) },
                 )
             }
             composable(
@@ -199,6 +207,12 @@ private fun MainScaffold(
                     onShare = { id -> navController.navigate(Destination.Share.exercise(id)) },
                     onOpenMuscle = openMuscle,
                     onOpenTag = openTag,
+                    // The merged one is gone: the kept one takes its place, not on top of it.
+                    onMerged = { id ->
+                        navController.navigate(Destination.ExerciseDetail.createRoute(id)) {
+                            popUpTo(Destination.ExerciseDetail.route) { inclusive = true }
+                        }
+                    },
                 )
             }
             composable(

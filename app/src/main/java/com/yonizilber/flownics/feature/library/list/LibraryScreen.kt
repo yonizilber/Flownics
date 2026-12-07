@@ -34,6 +34,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.outlined.CallMerge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -64,10 +65,12 @@ import com.yonizilber.flownics.ui.component.labelRes
 fun LibraryScreen(
     onExerciseClick: (Long) -> Unit,
     onAddClick: () -> Unit,
+    onDuplicates: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val duplicates by viewModel.duplicateGroups.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier,
@@ -111,6 +114,14 @@ fun LibraryScreen(
                 selectedTag = state.filter.tag,
                 onTagSelected = viewModel::onTagSelected,
             )
+            if (duplicates > 0) {
+                AssistChip(
+                    onClick = onDuplicates,
+                    label = { Text(pluralStringResource(R.plurals.dup_found, duplicates, duplicates)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Outlined.CallMerge, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             if (state.exercises.isEmpty() && !state.loading) {
                 Column(
                     Modifier.fillMaxWidth().padding(32.dp),

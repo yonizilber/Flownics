@@ -19,6 +19,10 @@ import com.yonizilber.flownics.domain.repository.WorkoutRepository
 import com.yonizilber.flownics.navigation.Destination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import com.yonizilber.flownics.data.repository.ExerciseMerger
+import com.yonizilber.flownics.data.repository.MergeBlockedException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -41,6 +45,7 @@ class ExerciseDetailViewModel @Inject constructor(
     sessionRepository: SessionRepository,
     ai: AiService,
     variationRepository: VariationRepository,
+    private val merger: ExerciseMerger,
 ) : ViewModel() {
 
     private val exerciseId: Long = checkNotNull(savedStateHandle.get<Long>(Destination.ARG_EXERCISE_ID))
@@ -98,6 +103,34 @@ class ExerciseDetailViewModel @Inject constructor(
     fun mediaFile(name: String): File = mediaStorage.file(name)
 
     fun shareableUri(name: String): Uri = mediaStorage.shareableUri(name)
+
+    /** Every other exercise, by name: where this one can be merged into. */
+    val others: StateFlow<List<Exercise>> = repository.observeAll()
+        .map { all -> all.filter { it.id != exerciseId }.sortedBy { it.name.lowercase() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _mergeError = MutableStateFlow<String?>(null)
+
+    /** Why the last merge didn't happen; null when there was none. */
+    val mergeError: StateFlow<String?> = _mergeError.asStateFlow()
+
+    fun clearMergeError() {
+        _mergeError.value = null
+    }
+
+    /** Merges this exercise into [keepId] (this one is then gone); [onDone] opens the one kept. */
+    fun mergeInto(keepId: Long, blockedText: String, onDone: (Long) -> Unit) {
+        viewModelScope.launch {
+            try {
+                merger.merge(exerciseId, keepId)
+                onDone(keepId)
+            } catch (e: MergeBlockedException) {
+                _mergeError.value = blockedText
+            } catch (e: Exception) {
+                _mergeError.value = e.message ?: e.javaClass.simpleName
+            }
+        }
+    }
 
     fun duplicate(newName: String, onDone: (Long) -> Unit) {
         viewModelScope.launch { onDone(repository.duplicate(exerciseId, newName)) }

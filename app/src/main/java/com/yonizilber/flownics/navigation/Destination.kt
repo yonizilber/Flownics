@@ -49,6 +49,9 @@ sealed class Destination(val route: String) {
             "&$ARG_PREFILL_LEVEL=${level ?: 0}&$ARG_VARIATION_OF=$variationOf&$ARG_VARIATION_ID=$variationId"
     }
 
+    // Exercises that look entered twice, to merge.
+    data object Duplicates : Destination("library/duplicates")
+
     // Every exercise carrying one tag, and what the tag is for.
     data object TagExercises : Destination("tag/{$ARG_TAG}") {
         fun createRoute(tag: String) = "tag/${Uri.encode(tag)}"

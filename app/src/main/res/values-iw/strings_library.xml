@@ -171,4 +171,60 @@
     <string name="wedit_style">סגנון</string>
     <string name="detail_family_default">ברירת מחדל</string>
     <string name="detail_family_make_default">להפוך לברירת המחדל</string>
+    <!-- Duplicates and merging -->
+    <string name="dup_title">כפילויות</string>
+    <string name="dup_explain">תרגילים שנראה שהוזנו פעמיים. איחוד מעביר הכול לתרגיל שנשאר: אימונים, היסטוריית הסטים, סגנונות והערות, ומוסיף לו את מה שהיה רק בשני. השני נמחק. אי אפשר לבטל.</string>
+    <string name="dup_none">לא נמצאו כפילויות.</string>
+    <plurals name="dup_auto_title">
+        <item quantity="one">קבוצה אחת עם אותו שם</item>
+        <item quantity="two">%1$d קבוצות עם אותו שם</item>
+        <item quantity="other">%1$d קבוצות עם אותו שם</item>
+    </plurals>
+    <string name="dup_auto_body">אותו שם ואותה צורת מדידה: כל אחד מתאחד לתוך המוצע (בלי מספר עותק, עם יותר היסטוריה). אפשר קודם לשנות את הבחירה בקבוצה למטה.</string>
+    <string name="dup_merge_all">לאחד את כולן</string>
+    <string name="dup_same_name">אותו שם</string>
+    <string name="dup_similar">שמות דומים: כדאי להסתכל קודם</string>
+    <string name="dup_keep_which">להשאיר:</string>
+    <string name="dup_open">פתיחה</string>
+    <plurals name="dup_sets">
+        <item quantity="one">סט אחד רשום</item>
+        <item quantity="two">%1$d סטים רשומים</item>
+        <item quantity="other">%1$d סטים רשומים</item>
+    </plurals>
+    <plurals name="dup_workouts">
+        <item quantity="one">באימון אחד</item>
+        <item quantity="two">ב-%1$d אימונים</item>
+        <item quantity="other">ב-%1$d אימונים</item>
+    </plurals>
+    <string name="dup_style_of">סגנון של %1$s</string>
+    <string name="dup_modes_differ">נמדדים אחרת (חזרות, זמן…): אחרי האיחוד ההיסטוריה תערבב את שניהם.</string>
+    <string name="dup_not_duplicates">לא כפילות</string>
+    <string name="dup_merge">איחוד</string>
+    <plurals name="dup_confirm_title">
+        <item quantity="one">לאחד תרגיל אחד?</item>
+        <item quantity="two">לאחד %1$d תרגילים?</item>
+        <item quantity="other">לאחד %1$d תרגילים?</item>
+    </plurals>
+    <string name="dup_confirm_body">האימונים, ההיסטוריה והסגנונות עוברים לתרגיל שנשאר, והאחרים נמחקים. אי אפשר לבטל.</string>
+    <plurals name="dup_done">
+        <item quantity="one">אוחד תרגיל אחד: עברו %2$d סטים ו-%3$d אימונים.</item>
+        <item quantity="two">אוחדו %1$d תרגילים: עברו %2$d סטים ו-%3$d אימונים.</item>
+        <item quantity="other">אוחדו %1$d תרגילים: עברו %2$d סטים ו-%3$d אימונים.</item>
+    </plurals>
+    <string name="dup_blocked">יש אימון באמצע: האיחוד מחכה לסופו (%1$d אוחדו לפני כן).</string>
+    <string name="dup_failed">האיחוד נעצר (%1$d אוחדו לפני כן, וזה שנכשל נשאר כמו שהיה): %2$s</string>
+    <string name="dup_ok">אישור</string>
+    <plurals name="dup_found">
+        <item quantity="one">כפילות אפשרית אחת</item>
+        <item quantity="two">%1$d כפילויות אפשריות</item>
+        <item quantity="other">%1$d כפילויות אפשריות</item>
+    </plurals>
+    <string name="merge_menu">איחוד לתוך תרגיל אחר…</string>
+    <string name="merge_pick_title">איחוד לתוך…</string>
+    <string name="merge_pick_hint">התרגיל שנבחר נשאר. התרגיל הזה עובר לתוכו ונמחק.</string>
+    <string name="merge_pick_similar">שמות דומים</string>
+    <string name="merge_confirm_title">לאחד?</string>
+    <string name="merge_confirm_body">„%1$s” עובר לתוך „%2$s”: האימונים, ההיסטוריה והסגנונות עוברים לשם, ומה שהיה רק בו נוסף. אחר כך „%1$s” נמחק. אי אפשר לבטל.</string>
+    <string name="merge_blocked">יש אימון באמצע: אפשר לאחד אחרי שהוא נגמר.</string>
+    <string name="merge_failed_title">לא אוחד</string>
 </resources>

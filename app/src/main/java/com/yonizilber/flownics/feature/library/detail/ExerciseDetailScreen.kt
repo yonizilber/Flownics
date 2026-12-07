@@ -7,6 +7,15 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.automirrored.outlined.CallMerge
+import com.yonizilber.flownics.domain.library.ExerciseMerge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,6 +103,8 @@ fun ExerciseDetailScreen(
     onShare: (Long) -> Unit,
     onOpenMuscle: (Muscle) -> Unit,
     onOpenTag: (String) -> Unit = {},
+    /** This exercise was merged into [Long]: show that one in its place. */
+    onMerged: (Long) -> Unit = onOpenExercise,
     viewModel: ExerciseDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -106,6 +117,10 @@ fun ExerciseDetailScreen(
     val exercise = (state as? ExerciseDetailUiState.Loaded)?.exercise
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var pickingMerge by remember { mutableStateOf(false) }
+    var mergeTarget by remember { mutableStateOf<Exercise?>(null) }
+    val others by viewModel.others.collectAsStateWithLifecycle()
+    val mergeError by viewModel.mergeError.collectAsStateWithLifecycle()
     val copyName = exercise?.let { stringResource(R.string.duplicate_name, it.name) }
 
     Scaffold(
@@ -168,6 +183,14 @@ fun ExerciseDetailScreen(
                                     },
                                 )
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.merge_menu)) },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Outlined.CallMerge, contentDescription = null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        pickingMerge = true
+                                    },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.action_delete)) },
                                     leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
                                     onClick = {
@@ -206,6 +229,46 @@ fun ExerciseDetailScreen(
                 )
             }
         }
+    }
+
+    if (pickingMerge && exercise != null) {
+        MergePickerSheet(
+            others = others,
+            suggested = others.filter { ExerciseMerge.similar(it.name, exercise.name) },
+            onPick = {
+                pickingMerge = false
+                mergeTarget = it
+            },
+            onDismiss = { pickingMerge = false },
+        )
+    }
+    val target = mergeTarget
+    if (target != null && exercise != null) {
+        val blocked = stringResource(R.string.merge_blocked)
+        AlertDialog(
+            onDismissRequest = { mergeTarget = null },
+            title = { Text(stringResource(R.string.merge_confirm_title)) },
+            text = {
+                val body = stringResource(R.string.merge_confirm_body, exercise.name, target.name)
+                val modes = if (target.measureMode != exercise.measureMode) "\n\n" + stringResource(R.string.dup_modes_differ) else ""
+                Text(body + modes)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    mergeTarget = null
+                    viewModel.mergeInto(target.id, blocked, onMerged)
+                }) { Text(stringResource(R.string.dup_merge)) }
+            },
+            dismissButton = { TextButton(onClick = { mergeTarget = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    mergeError?.let { message ->
+        AlertDialog(
+            onDismissRequest = viewModel::clearMergeError,
+            title = { Text(stringResource(R.string.merge_failed_title)) },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = viewModel::clearMergeError) { Text(stringResource(R.string.dup_ok)) } },
+        )
     }
 
     if (confirmDelete && exercise != null) {
@@ -545,5 +608,38 @@ private fun openMedia(context: Context, media: ExerciseMedia, viewModel: Exercis
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(context, R.string.media_no_app, Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** The exercise this one goes into: similar names first, then a search over all. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MergePickerSheet(others: List<Exercise>, suggested: List<Exercise>, onPick: (Exercise) -> Unit, onDismiss: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxHeight(0.9f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.merge_pick_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.merge_pick_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(R.string.library_search_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            val shown = if (query.isBlank()) suggested + (others - suggested.toSet()) else others.filter { it.name.contains(query.trim(), ignoreCase = true) }
+            LazyColumn {
+                if (query.isBlank() && suggested.isNotEmpty()) {
+                    item { Text(stringResource(R.string.merge_pick_similar), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 4.dp)) }
+                }
+                items(shown, key = { it.id }) { e ->
+                    Column(Modifier.fillMaxWidth().clickable { onPick(e) }.padding(vertical = 12.dp)) {
+                        Text(e.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(e.measureMode.labelRes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
     }
 }
