@@ -172,4 +172,15 @@
     <string name="wedit_filler_rounds">Supersets come whole</string>
     <string name="wedit_filler_rounds_on">A round of each superset or circuit goes into a rest, its exercises one after the other</string>
     <string name="wedit_filler_rounds_off">One exercise in each rest, even from a superset</string>
+    <string name="player_rest_add_new">From the library into the rests…</string>
+    <string name="player_map_order">Order</string>
+    <string name="player_order_hint">For this workout only: the saved workout stays as it is. Only what hasn\'t started yet can move; what was done stays where it was.</string>
+    <string name="player_order_started">under way: only what hasn\'t begun moves</string>
+    <string name="player_order_fixed">under way</string>
+    <string name="player_order_block_earlier">Do this block earlier</string>
+    <string name="player_order_block_later">Do this block later</string>
+    <string name="player_order_item_earlier">Earlier in the block</string>
+    <string name="player_order_item_later">Later in the block</string>
+    <string name="player_order_cant">That can\'t move: part of it was already done.</string>
+    <string name="player_order_none">Nothing left whose order can change.</string>
 </resources>

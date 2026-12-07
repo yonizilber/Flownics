@@ -22,6 +22,9 @@ interface SessionRepository {
     /** The latest non-skipped set of this exercise from a finished workout. */
     suspend fun lastLog(exerciseId: Long): SetLog?
 
+    /** The same, from the last time this workout was done (null when never, or [templateId] is null). */
+    suspend fun lastLogInWorkout(exerciseId: Long, templateId: Long?): SetLog?
+
     suspend fun complete(sessionId: Long, endedAtMillis: Long, notes: String)
 
     /** Deletes the session and its logs. */

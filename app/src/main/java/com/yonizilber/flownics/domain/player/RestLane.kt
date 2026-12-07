@@ -88,6 +88,23 @@ object RestLane {
     /** The workout has a rest lane at all: some rest exercise, or a rest that could take one. */
     fun exists(steps: List<WorkoutStep>): Boolean = entries(steps, 0).isNotEmpty()
 
+    /**
+     * An exercise can be added to the rests from step [index]: a rest between sets or rounds is
+     * still to come (or is now), whether or not the workout planned anything in its rests.
+     */
+    fun canAdd(steps: List<WorkoutStep>, index: Int): Boolean = slots(steps, index).isNotEmpty()
+
+    /**
+     * After the order of what is still to come changed ([before] to [after], same length), the rest
+     * exercises still to come go on in the order they were: the rests from [from] on take them in
+     * turn, wherever those rests moved.
+     */
+    fun keepQueue(before: List<WorkoutStep>, after: List<WorkoutStep>, from: Int, library: Map<Long, Exercise>, logged: Set<Int>, newBlock: Int): Layout? {
+        if (!exists(before)) return null
+        // Every rest from [from] on is laid again, so what each held before doesn't matter.
+        return layout(after, slots(after, from), queue(before, from, logged), library, logged, from - 1, newBlock)
+    }
+
     /** The rest at [index] has an exercise of the lane in it now. */
     fun isActiveSlot(steps: List<WorkoutStep>, index: Int): Boolean =
         (steps.getOrNull(index) as? RestStep)?.let { it.slot && it.active.isNotEmpty() } == true

@@ -31,6 +31,9 @@ class SessionRepositoryImpl @Inject constructor(
 
     override suspend fun lastLog(exerciseId: Long): SetLog? = dao.lastLog(exerciseId)?.toDomain()
 
+    override suspend fun lastLogInWorkout(exerciseId: Long, templateId: Long?): SetLog? =
+        templateId?.let { dao.lastLogInWorkout(exerciseId, it)?.toDomain() }
+
     override suspend fun complete(sessionId: Long, endedAtMillis: Long, notes: String) {
         dao.complete(sessionId, endedAtMillis, notes)
         // A watch recording already imported for this time now joins the workout.

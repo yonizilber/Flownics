@@ -54,6 +54,10 @@ import com.yonizilber.flownics.domain.model.Exercise
 import com.yonizilber.flownics.domain.player.LaneEntry
 import com.yonizilber.flownics.domain.player.LaneStatus
 import com.yonizilber.flownics.domain.player.RestLane
+import com.yonizilber.flownics.domain.player.SessionOrder
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material3.IconButton
 import com.yonizilber.flownics.domain.workout.RestStep
 import com.yonizilber.flownics.domain.workout.Side
 import com.yonizilber.flownics.domain.workout.WorkStep
@@ -61,7 +65,7 @@ import com.yonizilber.flownics.player.ActiveWorkout
 import com.yonizilber.flownics.ui.component.formatTarget
 import com.yonizilber.flownics.ui.component.progressText
 
-enum class MapTab { SETS, RESTS }
+enum class MapTab { SETS, RESTS, ORDER }
 
 /**
  * The whole workout at a glance, in two lanes: the sets, and the exercises of the rests. Moving in
@@ -82,9 +86,13 @@ fun WorkoutMapSheet(
     onHoldAll: (Boolean) -> Unit,
     onEnd: () -> Unit,
     onDismiss: () -> Unit,
+    /** Moves a block (or an exercise in it) for this workout only; false when it can't. */
+    onMoveBlock: (Int, Int) -> Boolean,
+    onMoveItem: (Int, SessionOrder.ItemKey, Int) -> Boolean,
 ) {
     val hasLane = RestLane.exists(workout.session.steps)
-    var tab by rememberSaveable { mutableStateOf(if (hasLane) initialTab else MapTab.SETS) }
+    val tabs = MapTab.entries.filter { it != MapTab.RESTS || hasLane }
+    var tab by rememberSaveable { mutableStateOf(if (initialTab in tabs) initialTab else MapTab.SETS) }
     var added by rememberSaveable { mutableStateOf<Int?>(null) }
     var nothingToAdd by rememberSaveable { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -116,20 +124,29 @@ fun WorkoutMapSheet(
                 Switch(checked = workout.holdAll, onCheckedChange = null)
             }
             if (nothingToAdd) Text(stringResource(R.string.player_add_set_none), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            if (hasLane) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    MapTab.entries.forEachIndexed { i, t ->
-                        SegmentedButton(
-                            selected = tab == t,
-                            onClick = { tab = t },
-                            shape = SegmentedButtonDefaults.itemShape(i, MapTab.entries.size),
-                        ) { Text(stringResource(if (t == MapTab.SETS) R.string.player_map_sets else R.string.player_map_rests)) }
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                tabs.forEachIndexed { i, t ->
+                    SegmentedButton(
+                        selected = tab == t,
+                        onClick = { tab = t },
+                        shape = SegmentedButtonDefaults.itemShape(i, tabs.size),
+                    ) {
+                        Text(
+                            stringResource(
+                                when (t) {
+                                    MapTab.SETS -> R.string.player_map_sets
+                                    MapTab.RESTS -> R.string.player_map_rests
+                                    MapTab.ORDER -> R.string.player_map_order
+                                },
+                            ),
+                        )
                     }
                 }
             }
             when (tab) {
                 MapTab.SETS -> SetsLane(workout, library, onJump, added, Modifier.weight(1f))
                 MapTab.RESTS -> RestsLane(workout, library, onPick, Modifier.weight(1f))
+                MapTab.ORDER -> OrderLane(workout, library, onMoveBlock, onMoveItem, Modifier.weight(1f))
             }
         }
     }
@@ -237,6 +254,77 @@ private fun RestsLane(workout: ActiveWorkout, library: Map<Long, Exercise>, onPi
                     dim = entry.status == LaneStatus.DONE,
                     onClick = if (entry.status == LaneStatus.NOW) null else ({ onPick(entry) }),
                 )
+            }
+        }
+    }
+}
+
+/**
+ * What is still to come, by block, with arrows to change the order for this workout only. A block
+ * moves while none of it has begun; its exercises move in the sets or rounds not yet begun.
+ */
+@Composable
+private fun OrderLane(
+    workout: ActiveWorkout,
+    library: Map<Long, Exercise>,
+    onMoveBlock: (Int, Int) -> Boolean,
+    onMoveItem: (Int, SessionOrder.ItemKey, Int) -> Boolean,
+    modifier: Modifier,
+) {
+    val blocks = SessionOrder.blocks(workout.session.steps, workout.player.index, workout.logs.keys)
+    var refused by rememberSaveable { mutableStateOf(false) }
+    fun tried(ok: Boolean) { refused = !ok }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.player_order_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (refused) Text(stringResource(R.string.player_order_cant), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        if (blocks.none { it.movable || it.itemsMovable }) {
+            Text(stringResource(R.string.player_order_none), style = MaterialTheme.typography.bodyMedium)
+        }
+        LazyColumn {
+            items(blocks, key = { it.blockIndex }) { block ->
+                val k = blocks.indexOf(block)
+                val title = workout.session.blockTitles.getOrNull(block.blockIndex)?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.wedit_block_untitled, block.blockIndex + 1)
+                Column(Modifier.padding(top = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                            if (!block.movable) {
+                                Text(
+                                    stringResource(if (block.itemsMovable) R.string.player_order_started else R.string.player_order_fixed),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        if (block.movable) {
+                            IconButton(onClick = { tried(onMoveBlock(block.blockIndex, -1)) }, enabled = blocks.getOrNull(k - 1)?.movable == true) {
+                                Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.player_order_block_earlier))
+                            }
+                            IconButton(onClick = { tried(onMoveBlock(block.blockIndex, 1)) }, enabled = blocks.getOrNull(k + 1)?.movable == true) {
+                                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(R.string.player_order_block_later))
+                            }
+                        }
+                    }
+                    block.items.forEachIndexed { i, item ->
+                        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                library[item.exerciseId]?.name ?: stringResource(R.string.wedit_deleted_exercise),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+                            )
+                            if (block.itemsMovable) {
+                                IconButton(onClick = { tried(onMoveItem(block.blockIndex, item, -1)) }, enabled = i > 0) {
+                                    Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.player_order_item_earlier))
+                                }
+                                IconButton(onClick = { tried(onMoveItem(block.blockIndex, item, 1)) }, enabled = i < block.items.lastIndex) {
+                                    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(R.string.player_order_item_later))
+                                }
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                }
             }
         }
     }

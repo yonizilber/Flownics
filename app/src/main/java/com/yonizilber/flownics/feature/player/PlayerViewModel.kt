@@ -10,6 +10,7 @@ import com.yonizilber.flownics.data.local.media.MediaStorage
 import com.yonizilber.flownics.domain.model.Exercise
 import com.yonizilber.flownics.domain.model.SetTarget
 import com.yonizilber.flownics.domain.player.LaneEntry
+import com.yonizilber.flownics.domain.player.SessionOrder
 import com.yonizilber.flownics.player.ActiveWorkout
 import com.yonizilber.flownics.player.CueProblem
 import com.yonizilber.flownics.player.PlayerController
@@ -45,6 +46,8 @@ class PlayerViewModel @Inject constructor(
     fun restPick(entry: LaneEntry) = controller.restPick(entry)
     fun restBack() = controller.restBack()
     fun jumpTo(index: Int) = controller.jumpTo(index)
+    fun moveBlock(blockIndex: Int, delta: Int) = controller.moveBlock(blockIndex, delta)
+    fun moveItem(blockIndex: Int, item: SessionOrder.ItemKey, delta: Int) = controller.moveItem(blockIndex, item, delta)
 
     /** Live heart rate, when a sensor is connected. */
     val sensor: StateFlow<SensorState> = heartRate.state

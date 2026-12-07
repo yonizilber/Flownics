@@ -175,6 +175,18 @@ class WorkoutPlayerTest {
     }
 
     @Test
+    fun aRoundDoneWithoutWeightKeepsTheNextOneWithoutWeight() {
+        // The plan (or last time) says 15 kg; round 1 was done without weight: round 2 stays without, not 15 again.
+        val round2 = reps(2).copy(target = SetTarget(reps = 10, weightKg = 15.0))
+        val round1 = log(stepIndex = 0, actual = SetTarget(reps = 9))
+        val lastTime = log(stepIndex = 0, actual = SetTarget(reps = 6, weightKg = 15.0))
+        assertEquals(SetTarget(reps = 9), SetDefaults.forStep(round2, 6, mapOf(0 to round1), lastTime))
+        // A lighter weight chosen in round 1 is what round 2 starts from.
+        val lighter = log(stepIndex = 0, actual = SetTarget(reps = 9, weightKg = 10.0))
+        assertEquals(SetTarget(reps = 9, weightKg = 10.0), SetDefaults.forStep(round2, 6, mapOf(0 to lighter), lastTime))
+    }
+
+    @Test
     fun setDefaultsFallBackToLastTimeAndPreferWhatWasAlreadyLogged() {
         val noTarget = reps(1).copy(target = SetTarget())
         val lastTime = log(stepIndex = 4, actual = SetTarget(reps = 8, weightKg = 37.5))

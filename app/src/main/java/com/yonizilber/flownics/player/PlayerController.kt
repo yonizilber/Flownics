@@ -7,6 +7,7 @@ import com.yonizilber.flownics.domain.player.AddPlace
 import com.yonizilber.flownics.domain.workout.RestPart
 import com.yonizilber.flownics.domain.player.LaneEntry
 import com.yonizilber.flownics.domain.player.RestLane
+import com.yonizilber.flownics.domain.player.SessionOrder
 import com.yonizilber.flownics.data.garmin.RecordingLinker
 import com.yonizilber.flownics.sensors.HeartRateMonitor
 import android.content.Context
@@ -278,6 +279,32 @@ class PlayerController @Inject constructor(
     private fun laneBlock(titles: List<String>): Pair<List<String>, Int> =
         (titles + context.getString(R.string.player_rest_leftovers)) to titles.size
 
+    // The order of what is still to come, for this workout only: the saved workout stays as it is.
+
+    /** Block [blockIndex] one place earlier ([delta] -1) or later (+1); false when it can't move. */
+    fun moveBlock(blockIndex: Int, delta: Int): Boolean =
+        reorder { w -> SessionOrder.moveBlock(w.session.steps, w.player.index, w.logs.keys, blockIndex, delta) }
+
+    /** An exercise of block [blockIndex] one place earlier or later, in its sets or rounds not yet begun. */
+    fun moveItem(blockIndex: Int, item: SessionOrder.ItemKey, delta: Int): Boolean =
+        reorder { w -> SessionOrder.moveItem(w.session.steps, w.player.index, w.logs.keys, blockIndex, item, delta) }
+
+    private fun reorder(change: (ActiveWorkout) -> List<WorkoutStep>?): Boolean {
+        val w = _state.value ?: return false
+        val before = w.session.steps
+        val after = change(w) ?: return false
+        // Steps past the changed part keep their logs: they move only when a rest was added or dropped.
+        var same = 0
+        while (same < minOf(before.size, after.size) && before[before.lastIndex - same] == after[after.lastIndex - same]) same++
+        // A value dialed in for a set still to come belongs to its step number, which now holds another set.
+        val kept = w.copy(drafts = w.drafts.filterKeys { it <= w.player.index })
+        apply(kept, after, before.size - same, after.size - before.size)
+        // The exercises of the rests go on in the order they were, in whichever rests come next.
+        val from = w.player.index + 1
+        laneEdit { a, logged, block -> RestLane.keepQueue(before, a.session.steps, from, library.value, logged, block) }
+        return true
+    }
+
     /** One more set of the current exercise; returns where it went, or null when there was nothing to add to. */
     fun addSet(): Int? {
         val w = _state.value ?: return null
@@ -526,9 +553,13 @@ class PlayerController @Inject constructor(
         return System.currentTimeMillis() - (SystemClock.elapsedRealtime() - phase.startedAtMs)
     }
 
+    /**
+     * "Last time" for each exercise: from the last time this same workout was done when it was, so
+     * pull-ups done without weight outside don't start from the weight used in the gym.
+     */
     private suspend fun lastTimeFor(session: WorkoutSession): Map<Long, SetLog> =
         session.steps.filterIsInstance<WorkStep>().map { it.exerciseId }.distinct()
-            .mapNotNull { id -> sessions.lastLog(id)?.let { id to it } }
+            .mapNotNull { id -> (sessions.lastLogInWorkout(id, session.templateId) ?: sessions.lastLog(id))?.let { id to it } }
             .toMap()
 
     // Only called from user actions in the app, which is in the foreground: Android 12+ refuses to

@@ -41,6 +41,13 @@ interface SessionDao {
     )
     suspend fun lastLog(exerciseId: Long): SetLogEntity?
 
+    @Query(
+        "SELECT l.* FROM set_logs l INNER JOIN workout_sessions s ON s.id = l.sessionId " +
+            "WHERE l.exerciseId = :exerciseId AND s.templateId = :templateId AND l.skipped = 0 AND s.status = 'COMPLETED' " +
+            "ORDER BY l.completedAtMillis DESC LIMIT 1",
+    )
+    suspend fun lastLogInWorkout(exerciseId: Long, templateId: Long): SetLogEntity?
+
     // History reads below cover finished sessions only; the one in progress belongs to the player.
 
     @Query(

@@ -55,8 +55,8 @@ data class AddedExercise(
 
 /**
  * Adding an exercise that wasn't planned, during the workout (or to start a free one): pick it,
- * then sets, reps or time, and rest. Starts from the app's defaults. With [places] (a workout with
- * exercises in its rests), also where it goes: next, into the main workout, or into the rests.
+ * then sets, reps or time, and rest. Starts from the app's defaults. With [places] (rests between
+ * sets or rounds still to come), also where it goes: next, into the main workout, or into the rests.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +66,8 @@ fun AddExerciseSheet(
     defaultRest: Int,
     confirmText: String,
     places: Boolean = false,
+    /** Where it goes unless changed, when [places]. */
+    initialPlace: AddPlace = AddPlace.NEXT,
     onDismiss: () -> Unit,
     onAdd: (AddedExercise) -> Unit,
 ) {
@@ -79,7 +81,7 @@ fun AddExerciseSheet(
     var amount by rememberSaveable { mutableStateOf("") }
     var weight by rememberSaveable { mutableStateOf("") }
     var rest by rememberSaveable { mutableStateOf(defaultRest.toString()) }
-    var place by rememberSaveable { mutableStateOf(AddPlace.NEXT) }
+    var place by rememberSaveable { mutableStateOf(if (places) initialPlace else AddPlace.NEXT) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         val exercise = chosen?.let(library::get)
             ?: if (fresh) Exercise(name = typedName.trim(), category = ExerciseCategory.STRENGTH, measureMode = if (typedGeneral) MeasureMode.TIME else typedMode, general = typedGeneral) else null

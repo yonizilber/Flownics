@@ -164,4 +164,15 @@
     <string name="wedit_filler_rounds">סופר-סט נכנס שלם</string>
     <string name="wedit_filler_rounds_on">בכל מנוחה נכנס סבב שלם של הסופר-סט או הסבב, התרגילים אחד אחרי השני</string>
     <string name="wedit_filler_rounds_off">תרגיל אחד בכל מנוחה, גם מתוך סופר-סט</string>
+    <string name="player_rest_add_new">מהספרייה אל המנוחות…</string>
+    <string name="player_map_order">סדר</string>
+    <string name="player_order_hint">לאימון הזה בלבד: האימון השמור נשאר כמו שהוא. זז רק מה שעוד לא התחיל, ומה שבוצע נשאר במקומו.</string>
+    <string name="player_order_started">בתהליך: זז רק מה שעוד לא התחיל</string>
+    <string name="player_order_fixed">בתהליך</string>
+    <string name="player_order_block_earlier">להקדים את הבלוק</string>
+    <string name="player_order_block_later">לדחות את הבלוק</string>
+    <string name="player_order_item_earlier">מוקדם יותר בבלוק</string>
+    <string name="player_order_item_later">מאוחר יותר בבלוק</string>
+    <string name="player_order_cant">אי אפשר להזיז: חלק ממנו כבר בוצע.</string>
+    <string name="player_order_none">לא נשאר משהו שאפשר לשנות את הסדר שלו.</string>
 </resources>

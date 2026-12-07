@@ -85,6 +85,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yonizilber.flownics.R
+import com.yonizilber.flownics.domain.player.AddPlace
 import com.yonizilber.flownics.domain.history.volumeKg
 import com.yonizilber.flownics.domain.model.Exercise
 import com.yonizilber.flownics.domain.model.MeasureMode
@@ -130,6 +131,8 @@ fun PlayerScreen(
     val defaults by viewModel.defaults.collectAsStateWithLifecycle()
     var mapTab by remember { mutableStateOf<MapTab?>(null) }
     var adding by remember { mutableStateOf(false) }
+    // Where the add sheet starts: into the rests when opened from a rest.
+    var addPlace by remember { mutableStateOf(AddPlace.NEXT) }
     var confirmEnd by remember { mutableStateOf(false) }
 
     KeepScreenOn()
@@ -232,6 +235,10 @@ fun PlayerScreen(
                         library = library,
                         onAdjust = viewModel::adjust,
                         onOpenExercise = onOpenExercise,
+                        onAddToRests = if (step.slot) ({
+                            addPlace = AddPlace.RESTS
+                            adding = true
+                        }) else null,
                         lane = if (step.slot && RestLane.exists(w.session.steps)) {
                             LaneControls(
                                 previous = RestLane.previousEntry(w.session.steps, w.player.index, w.laneBack)?.let { { viewModel.restBack() } },
@@ -261,7 +268,13 @@ fun PlayerScreen(
     }
 
     if (adding && workout?.player?.phase !is Phase.Finished) {
-        AddExerciseSheet(library, defaults.sets, defaults.restBetweenSets, stringResource(R.string.player_add_confirm), places = workout?.session?.steps?.let(RestLane::exists) == true, onDismiss = { adding = false }) {
+        AddExerciseSheet(
+            library, defaults.sets, defaults.restBetweenSets, stringResource(R.string.player_add_confirm),
+            // Any rest between sets or rounds still to come can take an exercise, planned in the workout or not.
+            places = workout?.let { RestLane.canAdd(it.session.steps, it.player.index) } == true,
+            initialPlace = addPlace,
+            onDismiss = { adding = false },
+        ) {
             adding = false
             viewModel.addExercise(it)
         }
@@ -284,6 +297,7 @@ fun PlayerScreen(
             onAddSet = viewModel::addSet,
             onAddExercise = {
                 mapTab = null
+                addPlace = AddPlace.NEXT
                 adding = true
             },
             onHoldAll = viewModel::setHoldAll,
@@ -292,6 +306,8 @@ fun PlayerScreen(
                 confirmEnd = true
             },
             onDismiss = { mapTab = null },
+            onMoveBlock = viewModel::moveBlock,
+            onMoveItem = viewModel::moveItem,
         )
     }
     if (confirmEnd) {
@@ -436,6 +452,8 @@ private fun RestContent(
     onAdjust: (Int) -> Unit,
     onOpenExercise: (Long) -> Unit,
     lane: LaneControls?,
+    /** Adds an exercise from the library into this rest (and the next ones), planned or not. */
+    onAddToRests: (() -> Unit)?,
 ) {
     val active = step.activeExerciseId?.let { library[it] }
     Column(
@@ -479,6 +497,13 @@ private fun RestContent(
             }
         }
         lane?.let { LaneRow(it, hasExercise = active != null || step.activeExerciseId != null) }
+        onAddToRests?.let {
+            AssistChip(
+                onClick = it,
+                label = { Text(stringResource(R.string.player_rest_add_new)) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.PlaylistAdd, null, Modifier.size(18.dp)) },
+            )
+        }
     }
 }
 
