@@ -117,6 +117,8 @@
     <string name="defaults_rest_rounds">Rest between rounds (and after the last, before the next block)</string>
     <string name="defaults_confirm_timed_hint">For new timed exercises.</string>
     <string name="defaults_existing">Saved workouts keep their settings; in the builder, "Use the default rests" sets a whole workout to these.</string>
+    <string name="defaults_stopwatch_all">Stopwatch for every timed exercise</string>
+    <string name="defaults_stopwatch_all_hint">In every workout, the saved ones too: no countdown, the time is a goal, and the exercise ends when you tap Done. Rests still count down.</string>
     <string name="wedit_apply_default_rests">Use the default rests for this whole workout</string>
     <string name="wedit_confirm_active_rest">Active rest waits for me at zero</string>
     <string name="wedit_confirm_active_rest_hint">When the rest ends, the timer goes into minus and the next set starts only when you tap Next: a stretch may take longer.</string>

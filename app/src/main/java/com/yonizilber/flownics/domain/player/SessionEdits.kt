@@ -57,9 +57,11 @@ object SessionEdits {
      * adding one never reshuffles what was planned; with [inLane] they are rests of the main
      * workout, where the exercises done in rests go ([AddPlace.MAIN]).
      */
-    fun exerciseSteps(exercise: Exercise, sets: Int, target: SetTarget, restSeconds: Int, blockIndex: Int, inLane: Boolean = false): List<WorkoutStep> {
-        val timed = exercise.measureMode == MeasureMode.TIME && (target.seconds ?: 0) > 0
-        val sides = if (exercise.unilateral && timed) listOf(Side.LEFT, Side.RIGHT) else listOf(null)
+    fun exerciseSteps(exercise: Exercise, sets: Int, target: SetTarget, restSeconds: Int, blockIndex: Int, inLane: Boolean = false, stopwatch: Boolean = false): List<WorkoutStep> {
+        val withTime = exercise.measureMode == MeasureMode.TIME && (target.seconds ?: 0) > 0
+        // On a stopwatch the time is a goal: the user ends the set.
+        val timed = withTime && !stopwatch
+        val sides = if (exercise.unilateral && withTime) listOf(Side.LEFT, Side.RIGHT) else listOf(null)
         return (1..sets.coerceAtLeast(1)).flatMap { set ->
             sides.map { side ->
                 WorkStep(blockIndex, 0, exercise.id, set, sets, 1, 1, target, side, if (timed) target.seconds else null)

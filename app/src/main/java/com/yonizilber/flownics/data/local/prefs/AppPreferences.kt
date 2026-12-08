@@ -53,6 +53,7 @@ class AppPreferences @Inject constructor(
             restBetweenRounds = prefs.getInt(KEY_REST_ROUNDS, WorkoutDefaults().restBetweenRounds),
             confirmActiveRest = prefs.getBoolean(KEY_CONFIRM_ACTIVE, WorkoutDefaults().confirmActiveRest),
             confirmTimed = prefs.getBoolean(KEY_CONFIRM_TIMED, WorkoutDefaults().confirmTimed),
+            stopwatchAll = prefs.getBoolean(KEY_STOPWATCH_ALL, WorkoutDefaults().stopwatchAll),
         ),
     )
 
@@ -66,6 +67,7 @@ class AppPreferences @Inject constructor(
             .putInt(KEY_REST_ROUNDS, d.restBetweenRounds)
             .putBoolean(KEY_CONFIRM_ACTIVE, d.confirmActiveRest)
             .putBoolean(KEY_CONFIRM_TIMED, d.confirmTimed)
+            .putBoolean(KEY_STOPWATCH_ALL, d.stopwatchAll)
             .apply()
         workoutDefaults.value = d
     }
@@ -77,6 +79,7 @@ class AppPreferences @Inject constructor(
         const val KEY_REST_ROUNDS = "default_rest_rounds"
         const val KEY_CONFIRM_ACTIVE = "default_confirm_active_rest"
         const val KEY_CONFIRM_TIMED = "default_confirm_timed"
+        const val KEY_STOPWATCH_ALL = "stopwatch_all"
         const val PREFS_NAME = "app_prefs"
         const val KEY_DISCLAIMER_VERSION = "disclaimer_accepted_version"
         const val KEY_CUE_SOUND = "cue_sound"
@@ -107,4 +110,9 @@ data class WorkoutDefaults(
     val restBetweenRounds: Int = 120,
     val confirmActiveRest: Boolean = true,
     val confirmTimed: Boolean = false,
+    /**
+     * Every timed exercise, in every workout, on a stopwatch: the time is a goal and the set ends
+     * when the user moves on. Applied when a workout starts; the saved workouts stay as they are.
+     */
+    val stopwatchAll: Boolean = false,
 )

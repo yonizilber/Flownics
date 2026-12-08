@@ -68,6 +68,8 @@ fun WorkoutDefaultsScreen(onBack: () -> Unit, viewModel: WorkoutDefaultsViewMode
             Toggle(stringResource(R.string.wedit_confirm_active_rest), stringResource(R.string.wedit_confirm_active_rest_hint), d.confirmActiveRest) { viewModel.set(d.copy(confirmActiveRest = it)) }
             Toggle(stringResource(R.string.wedit_confirm_end), stringResource(R.string.defaults_confirm_timed_hint), d.confirmTimed) { viewModel.set(d.copy(confirmTimed = it)) }
             Text(stringResource(R.string.defaults_existing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Unlike the defaults above, this one applies to every workout, the saved ones too.
+            Toggle(stringResource(R.string.defaults_stopwatch_all), stringResource(R.string.defaults_stopwatch_all_hint), d.stopwatchAll) { viewModel.set(d.copy(stopwatchAll = it)) }
         }
     }
 }

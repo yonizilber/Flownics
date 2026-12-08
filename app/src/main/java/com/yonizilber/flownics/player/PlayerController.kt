@@ -2,6 +2,8 @@ package com.yonizilber.flownics.player
 
 import com.yonizilber.flownics.domain.workout.RestStep
 import com.yonizilber.flownics.R
+import com.yonizilber.flownics.domain.model.WorkoutTemplate
+import com.yonizilber.flownics.data.local.prefs.AppPreferences
 import com.yonizilber.flownics.domain.player.SessionEdits
 import com.yonizilber.flownics.domain.player.AddPlace
 import com.yonizilber.flownics.domain.workout.RestPart
@@ -101,6 +103,7 @@ class PlayerController @Inject constructor(
     private val cues: WorkoutCues,
     private val heartRate: HeartRateMonitor,
     private val linker: RecordingLinker,
+    private val preferences: AppPreferences,
 ) {
     val library: StateFlow<Map<Long, Exercise>> = exercises.observeAll()
         .map { list -> list.associateBy { it.id } }
@@ -158,9 +161,9 @@ class PlayerController @Inject constructor(
 
     suspend fun start(templateId: Long): StartResult {
         if (_state.value != null || sessions.inProgress() != null) return StartResult.AnotherInProgress
-        val template = workouts.get(templateId) ?: return StartResult.NotFound
+        val template = workouts.get(templateId)?.let(::withStopwatch) ?: return StartResult.NotFound
         val library = exercises.observeAll().first().associateBy { it.id }
-        val compiled = WorkoutCompiler.compile(template, library, workouts.observeAll().first().associateBy { it.id })
+        val compiled = WorkoutCompiler.compile(template, library, workouts.observeAll().first().associate { it.id to withStopwatch(it) })
         if (compiled.steps.isEmpty()) return StartResult.NothingToRun
 
         val draft = WorkoutSession(
@@ -182,6 +185,12 @@ class PlayerController @Inject constructor(
         ensureTicker()
         return StartResult.Started
     }
+
+    private val stopwatchAll: Boolean get() = preferences.observeWorkoutDefaults().value.stopwatchAll
+
+    /** With "stopwatch for every timed exercise" on: [template] with each of its items on a stopwatch. */
+    private fun withStopwatch(template: WorkoutTemplate): WorkoutTemplate =
+        if (!stopwatchAll) template else template.copy(blocks = template.blocks.map { b -> b.copy(items = b.items.map { it.copy(stopwatch = true) }) })
 
     /** Logs the current set ([actual], or the defaults when null) and moves on. */
     fun done(actual: SetTarget? = null) = transition { w, now ->
@@ -330,7 +339,7 @@ class PlayerController @Inject constructor(
             firstNew = w.session.steps.size
         } else {
             val (titles, block) = addedBlock(w.session.blockTitles)
-            val added = SessionEdits.exerciseSteps(exercise, sets, target, restSeconds, block, inLane = place == AddPlace.MAIN)
+            val added = SessionEdits.exerciseSteps(exercise, sets, target, restSeconds, block, inLane = place == AddPlace.MAIN, stopwatch = stopwatchAll)
             val edit = SessionEdits.addAfterCurrent(w.session.steps, w.player.index, finished, added)
             apply(w, edit.steps, edit.insertedAt, edit.shift, titles)
             firstNew = edit.insertedAt
@@ -370,7 +379,7 @@ class PlayerController @Inject constructor(
     suspend fun startFree(first: List<Triple<Long, Int, SetTarget>>, restSeconds: Int): StartResult {
         if (_state.value != null || sessions.inProgress() != null) return StartResult.AnotherInProgress
         val lib = library.value.ifEmpty { exercises.observeAll().first().associateBy { it.id } }
-        val steps = first.flatMap { (id, sets, target) -> lib[id]?.let { SessionEdits.exerciseSteps(it, sets, target, restSeconds, 0) }.orEmpty() }
+        val steps = first.flatMap { (id, sets, target) -> lib[id]?.let { SessionEdits.exerciseSteps(it, sets, target, restSeconds, 0, stopwatch = stopwatchAll) }.orEmpty() }
             .dropLastWhile { it is RestStep }
         if (steps.isEmpty()) return StartResult.NothingToRun
         val draft = WorkoutSession(
