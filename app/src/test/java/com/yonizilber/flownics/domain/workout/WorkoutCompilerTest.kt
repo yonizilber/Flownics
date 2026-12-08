@@ -35,6 +35,19 @@ class WorkoutCompilerTest {
     private fun template(vararg blocks: WorkoutBlock) = WorkoutTemplate(name = "T", blocks = blocks.toList())
 
     @Test
+    fun aStopwatchExerciseCountsUpToItsGoalAndWaitsForTheUser() {
+        val compiled = WorkoutCompiler.compile(
+            template(WorkoutBlock(items = listOf(WorkoutItem(sidePlank.id, sets = 1, target = SetTarget(seconds = 30), restSeconds = 0, stopwatch = true)))),
+            library,
+        )
+        val steps = compiled.steps.filterIsInstance<WorkStep>()
+        // Each side its own set, no countdown, the 30 s kept as the goal.
+        assertEquals(listOf(Side.LEFT, Side.RIGHT), steps.map { it.side })
+        assertTrue(steps.all { it.durationSeconds == null && it.target.seconds == 30 && !it.holdAtEnd })
+        assertEquals(60, compiled.estimatedSeconds)
+    }
+
+    @Test
     fun straightSetsAlternateWorkAndRestWithoutTrailingRest() {
         val result = WorkoutCompiler.compile(
             template(WorkoutBlock(items = listOf(WorkoutItem(squat.id, sets = 3, target = SetTarget(reps = 10), restSeconds = 60)))),

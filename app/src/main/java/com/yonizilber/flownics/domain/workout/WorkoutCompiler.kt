@@ -140,6 +140,8 @@ object WorkoutCompiler {
     fun estimateSeconds(step: WorkoutStep, library: Map<Long, Exercise>): Int {
         step.durationSeconds?.let { return it }
         val work = step as WorkStep
+        // A stopwatch set: its goal time.
+        work.target.seconds?.let { return it }
         val exercise = library[work.exerciseId]
         val reps = work.target.reps ?: return UNKNOWN_SET_SECONDS
         val sides = if (exercise?.unilateral == true) 2 else 1
@@ -193,7 +195,7 @@ object WorkoutCompiler {
                     BlockStructure.STRAIGHT_SETS -> present.forEach { (itemIndex, item) ->
                         val sets = item.sets.coerceAtLeast(1)
                         for (set in 1..sets) {
-                            addWork(blockIndex, itemIndex, item.exerciseId, set, sets, 1, 1, item.target, item.confirmEnd)
+                            addWork(blockIndex, itemIndex, item.exerciseId, set, sets, 1, 1, item.target, item.confirmEnd, item.stopwatch)
                             addRest(blockIndex, itemIndex, item.restSeconds, item.activeRest, worked(item.exerciseId))
                         }
                     }
@@ -202,7 +204,7 @@ object WorkoutCompiler {
                         val blockMuscles = present.flatMap { worked(it.value.exerciseId) }.toSet()
                         for (round in 1..rounds) {
                             present.forEachIndexed { position, (itemIndex, item) ->
-                                addWork(blockIndex, itemIndex, item.exerciseId, 1, 1, round, rounds, item.target, item.confirmEnd)
+                                addWork(blockIndex, itemIndex, item.exerciseId, 1, 1, round, rounds, item.target, item.confirmEnd, item.stopwatch)
                                 val lastInRound = position == present.lastIndex
                                 when {
                                     // The short rest between exercises of a round: never active rest.
@@ -302,10 +304,13 @@ object WorkoutCompiler {
             totalRounds: Int,
             target: SetTarget,
             confirmEnd: Boolean,
+            stopwatch: Boolean = false,
         ) {
             val exercise = library.getValue(exerciseId)
-            val timed = exercise.measureMode == MeasureMode.TIME && (target.seconds ?: 0) > 0
-            val sides = if (exercise.unilateral && timed) listOf(Side.LEFT, Side.RIGHT) else listOf(null)
+            val withTime = exercise.measureMode == MeasureMode.TIME && (target.seconds ?: 0) > 0
+            // On a stopwatch the time is a goal: no countdown, the user ends the set (each side its own).
+            val timed = withTime && !stopwatch
+            val sides = if (exercise.unilateral && withTime) listOf(Side.LEFT, Side.RIGHT) else listOf(null)
             sides.forEach { side ->
                 steps += WorkStep(
                     blockIndex = blockIndex,

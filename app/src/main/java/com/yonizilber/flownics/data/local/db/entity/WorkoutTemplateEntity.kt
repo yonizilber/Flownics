@@ -47,6 +47,7 @@ data class ItemJson(
     val restSeconds: Int = 0,
     val activeRest: ActiveRestJson = ActiveRestJson.None,
     val confirmEnd: Boolean = false,
+    val stopwatch: Boolean = false,
 )
 
 @Serializable

@@ -14,6 +14,9 @@
     <string name="player_rest_of">מתוך %1$s</string>
     <string name="player_rest_so_far">מנוחה בסך הכול: %1$s</string>
     <string name="player_elapsed">זמן בסט הזה: %1$s</string>
+    <string name="player_stopwatch">סטופר: לוחצים "בוצע" כדי לעבור הלאה</string>
+    <string name="player_stopwatch_goal">יעד %1$s: לוחצים "בוצע" כדי לעבור הלאה</string>
+    <string name="player_stopwatch_goal_reached">הגעת ליעד %1$s: אפשר להמשיך כמה שרוצים</string>
     <string name="player_side_left">צד שמאל</string>
     <string name="player_side_right">צד ימין</string>
     <string name="player_last_time">בפעם הקודמת: %1$s</string>

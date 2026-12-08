@@ -426,7 +426,8 @@ private fun WorkContent(
             if (exercise != null) StageProgress(exercise, phase, bothSides = false)
         } else {
             EntryFields(exercise, entry, onEntryChange)
-            Elapsed(phase)
+            // A set the user ends: a stopwatch, with the planned time as its goal for a timed exercise.
+            Stopwatch(phase, goalSeconds = step.target.seconds?.takeIf { exercise?.measureMode == MeasureMode.TIME })
             if (exercise != null && exercise.stages.isNotEmpty()) StageProgress(exercise, phase, bothSides = false)
         }
         workout.lastTime[step.exerciseId]?.let { last ->
@@ -618,15 +619,26 @@ private fun TimerRing(phase: Phase, label: String?, color: Color, showTotal: Boo
 }
 
 @Composable
-private fun Elapsed(phase: Phase) {
+private fun Stopwatch(phase: Phase, goalSeconds: Int?) {
     val now = rememberNow(phase)
     val seconds = (WorkoutPlayer.elapsedMs(phase, now) / 1000).toInt()
-    val text = if (phase is Phase.Paused) {
-        stringResource(R.string.player_paused)
-    } else {
-        stringResource(R.string.player_elapsed, formatClock(seconds))
+    val reached = goalSeconds != null && seconds >= goalSeconds
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            formatClock(seconds),
+            style = MaterialTheme.typography.displayMedium,
+            color = if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            when {
+                phase is Phase.Paused -> stringResource(R.string.player_paused)
+                goalSeconds != null -> stringResource(if (reached) R.string.player_stopwatch_goal_reached else R.string.player_stopwatch_goal, formatClock(goalSeconds))
+                else -> stringResource(R.string.player_stopwatch)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** The exercise's stages, with the one running now highlighted when the stages are timed. */

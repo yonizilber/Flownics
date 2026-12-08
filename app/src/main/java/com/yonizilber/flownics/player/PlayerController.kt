@@ -511,9 +511,10 @@ class PlayerController @Inject constructor(
     }
 
     private fun withTimeDone(w: ActiveWorkout, step: WorkStep, actual: SetTarget, now: Long): SetTarget {
-        // A timed set ended by the user (early, or one with no target time): log the time actually done.
+        // A timed set ended by the user (early, on a stopwatch, or with no target time): log the time
+        // actually done. Timed sets have no seconds to dial in, so a value there is only the goal.
         val timed = step.durationSeconds != null || library.value[step.exerciseId]?.measureMode == MeasureMode.TIME
-        return if (timed && (step.durationSeconds != null || actual.seconds == null)) {
+        return if (timed) {
             actual.copy(seconds = (WorkoutPlayer.elapsedMs(w.player.phase, now) / 1000).toInt())
         } else {
             actual

@@ -68,6 +68,7 @@ private fun ItemJson.toDomain() = WorkoutItem(
     restSeconds = restSeconds,
     activeRest = activeRest.toDomain(),
     confirmEnd = confirmEnd,
+    stopwatch = stopwatch,
 )
 
 private fun WorkoutItem.toJson() = ItemJson(
@@ -80,6 +81,7 @@ private fun WorkoutItem.toJson() = ItemJson(
     restSeconds = restSeconds,
     activeRest = activeRest.toJson(),
     confirmEnd = confirmEnd,
+    stopwatch = stopwatch,
 )
 
 private fun ActiveRestJson.toDomain(): ActiveRest = when (this) {

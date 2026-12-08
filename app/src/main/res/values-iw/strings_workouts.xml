@@ -114,6 +114,10 @@
     <string name="wedit_confirm_active_rest_hint">כשהמנוחה נגמרת, הטיימר עובר למינוס, והסט הבא מתחיל רק כשלוחצים "הבא": מתיחה יכולה לקחת יותר.</string>
     <string name="wedit_confirm_end">להמתין לי באפס</string>
     <string name="wedit_confirm_end_hint">בסוף הזמן להמשיך לספור במינוס, ולעבור הלאה רק כשלוחצים "הבא".</string>
+    <string name="wedit_stopwatch">סטופר</string>
+    <string name="wedit_stopwatch_hint">הזמן הוא יעד: השעון סופר למעלה, והתרגיל נגמר כשלוחצים "בוצע". הזמן שלקח נשמר.</string>
+    <string name="wedit_block_stopwatch">סטופר לכל התרגילים בזמן בבלוק הזה</string>
+    <string name="wedit_block_countdown">ספירה לאחור לכל התרגילים בזמן בבלוק הזה</string>
     <string name="player_add_exercise">הוספת תרגיל…</string>
     <string name="player_add_set">עוד סט</string>
     <string name="player_hold_all">להמתין לי באפס (בכל שלב על זמן)</string>

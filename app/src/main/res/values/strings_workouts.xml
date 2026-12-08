@@ -122,6 +122,10 @@
     <string name="wedit_confirm_active_rest_hint">When the rest ends, the timer goes into minus and the next set starts only when you tap Next: a stretch may take longer.</string>
     <string name="wedit_confirm_end">Wait for me at zero</string>
     <string name="wedit_confirm_end_hint">At the end of the time, count on into minus and move on only when you tap Next.</string>
+    <string name="wedit_stopwatch">Stopwatch</string>
+    <string name="wedit_stopwatch_hint">The time is a goal: the clock counts up and the exercise ends when you tap Done. The time taken is saved.</string>
+    <string name="wedit_block_stopwatch">Stopwatch for every timed exercise in this block</string>
+    <string name="wedit_block_countdown">Countdown for every timed exercise in this block</string>
     <string name="player_add_exercise">Add an exercise…</string>
     <string name="player_add_set">One more set</string>
     <string name="player_hold_all">Wait for me at zero (all timed steps)</string>

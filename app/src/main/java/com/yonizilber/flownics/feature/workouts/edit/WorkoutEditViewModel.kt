@@ -154,6 +154,14 @@ class WorkoutEditViewModel @Inject constructor(
     fun onMoveBlock(from: Int, to: Int) = edit { it.copy(blocks = it.blocks.move(from, to)) }
     fun onUpdateBlock(key: Long, transform: (WorkoutBlock) -> WorkoutBlock) = editBlock(key) { it.copy(block = transform(it.block)) }
 
+    /** Every timed exercise of the block on a stopwatch ([on]) or a countdown. */
+    fun onBlockStopwatch(key: Long, on: Boolean) {
+        val library = uiState.value.library
+        editBlock(key) { b ->
+            b.copy(items = b.items.map { d -> if (library[d.item.exerciseId]?.measureMode == MeasureMode.TIME) d.copy(item = d.item.copy(stopwatch = on)) else d })
+        }
+    }
+
     fun onAddExercises(blockKey: Long, exerciseIds: List<Long>) {
         val library = uiState.value.library
         val circuit = draft.value.blocks.firstOrNull { it.key == blockKey }?.block?.structure == BlockStructure.CIRCUIT

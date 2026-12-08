@@ -42,6 +42,11 @@ data class WorkoutItem(
     val activeRest: ActiveRest = ActiveRest.None,
     /** A timed set of this exercise waits for the user at zero instead of moving on. */
     val confirmEnd: Boolean = false,
+    /**
+     * A timed exercise on a stopwatch: the time is a goal, the clock counts up, and the set ends
+     * when the user moves on (the time taken is logged).
+     */
+    val stopwatch: Boolean = false,
 )
 
 /** Which fields apply depends on the exercise's [MeasureMode]; the rest stay null. */

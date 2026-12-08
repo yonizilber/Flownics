@@ -331,6 +331,19 @@ private fun BlockCard(
                 ActiveRestButton(settings.roundActiveRest, library, onEditRoundActiveRest)
             }
 
+            // One tap for the whole block: every timed exercise counts up until moved on, or counts down.
+            val timedItems = block.items.filter { library[it.item.exerciseId]?.measureMode == MeasureMode.TIME }
+            if (timedItems.size > 1) {
+                val allStopwatch = timedItems.all { it.item.stopwatch }
+                TextButton(onClick = { viewModel.onBlockStopwatch(block.key, !allStopwatch) }) {
+                    Icon(Icons.Outlined.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        stringResource(if (allStopwatch) R.string.wedit_block_countdown else R.string.wedit_block_stopwatch),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+
             block.items.forEachIndexed { itemIndex, item ->
                 if (itemIndex > 0) HorizontalDivider()
                 ItemRow(
@@ -502,6 +515,16 @@ private fun ItemSettings(
         }
         ActiveRestButton(value.activeRest, library, onEditActiveRest)
         if (mode == MeasureMode.TIME) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.wedit_stopwatch), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.wedit_stopwatch_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = value.stopwatch, onCheckedChange = { on -> onUpdate { it.copy(stopwatch = on) } })
+            }
+        }
+        // Waiting at zero is for a countdown; a stopwatch always waits for the user.
+        if (mode == MeasureMode.TIME && !value.stopwatch) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.wedit_confirm_end), style = MaterialTheme.typography.bodyMedium)
