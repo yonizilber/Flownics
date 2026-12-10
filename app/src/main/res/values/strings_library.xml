@@ -80,6 +80,8 @@
     <string name="edit_category_hint">Choose every kind it is, e.g. strength and balance.</string>
     <string name="edit_category_main">Main:</string>
     <string name="edit_measure">Measured by</string>
+    <string name="edit_weight_step">Weight step</string>
+    <string name="edit_weight_step_hint">How much + and − change the weight in a workout. Tapping the weight there types an exact one.</string>
     <string name="edit_unilateral">One side at a time (left / right)</string>
     <string name="edit_muscles">Muscles</string>
     <string name="edit_muscles_hint">Tap once for a main muscle, twice for a secondary one, again to clear.</string>

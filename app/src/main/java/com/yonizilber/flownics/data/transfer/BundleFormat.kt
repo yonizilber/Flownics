@@ -150,6 +150,8 @@ data class ExerciseDto(
     val tags: List<TagJson> = emptyList(),
     val general: Boolean = false,
     val quickAdded: Boolean = false,
+    // Added with DB v21; older files have none (the app's default step).
+    val weightStepKg: Double? = null,
     val createdAtMillis: Long = 0,
     val updatedAtMillis: Long = 0,
 )

@@ -73,6 +73,8 @@
     <string name="edit_category_hint">אפשר לבחור כמה סוגים, למשל כוח ושיווי משקל.</string>
     <string name="edit_category_main">ראשי:</string>
     <string name="edit_measure">נמדד לפי</string>
+    <string name="edit_weight_step">קפיצת משקל</string>
+    <string name="edit_weight_step_hint">בכמה + ו־− משנים את המשקל באימון. לחיצה על המשקל עצמו שם מאפשרת להקליד משקל מדויק.</string>
     <string name="edit_unilateral">צד אחד בכל פעם (ימין / שמאל)</string>
     <string name="edit_muscles">שרירים</string>
     <string name="edit_muscles_hint">הקשה אחת לשריר עיקרי, שתיים לשריר משני, ושוב כדי לנקות.</string>

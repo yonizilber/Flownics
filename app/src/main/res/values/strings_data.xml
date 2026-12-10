@@ -73,7 +73,16 @@
     <string name="data_preview_made">Made %1$s</string>
     <string name="data_preview_share_title">Import from a friend?</string>
     <string name="data_preview_share_adds">These are added to your library. Nothing you already have is changed.</string>
-    <string name="data_preview_share_adds_tags">These are added to your library. Nothing you already have is changed, except the tags below if you tick them.</string>
+    <string name="data_preview_share_adds_tags">These are added to your library. Nothing you already have is changed, except what you tick below.</string>
+    <plurals name="data_preview_update_exercises">
+        <item quantity="one">Update 1 exercise of mine from the file (instructions, cues, notes, muscles, level, weight step; name, history and tags stay):</item>
+        <item quantity="other">Update %1$d exercises of mine from the file (instructions, cues, notes, muscles, level, weight step; name, history and tags stay):</item>
+    </plurals>
+    <plurals name="data_preview_replace_workouts">
+        <item quantity="one">Replace 1 workout of mine with the file\'s of the same name (instead of adding a copy; plans and history stay linked):</item>
+        <item quantity="other">Replace %1$d workouts of mine with the file\'s of the same name (instead of adding copies; plans and history stay linked):</item>
+    </plurals>
+    <string name="data_imported_updated">Updated: %1$d exercises, %2$d workouts.</string>
     <plurals name="data_preview_add_tags">
         <item quantity="one">Also add the file\'s tags to 1 exercise of mine (only adds tags):</item>
         <item quantity="other">Also add the file\'s tags to %1$d exercises of mine (only adds tags):</item>

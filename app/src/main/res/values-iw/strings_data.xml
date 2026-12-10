@@ -81,7 +81,18 @@
     <string name="data_preview_made">נוצר ב-%1$s</string>
     <string name="data_preview_share_title">לייבא מחבר?</string>
     <string name="data_preview_share_adds">אלה יתווספו לספרייה שלך. שום דבר שכבר יש לך לא ישתנה.</string>
-    <string name="data_preview_share_adds_tags">אלה יתווספו לספרייה שלך. שום דבר שכבר יש לך לא ישתנה, חוץ מהתגיות שלמטה אם תסמן.</string>
+    <string name="data_preview_share_adds_tags">אלה יתווספו לספרייה שלך. שום דבר שכבר יש לך לא ישתנה, חוץ ממה שתסמן למטה.</string>
+    <plurals name="data_preview_update_exercises">
+        <item quantity="one">לעדכן מהקובץ תרגיל אחד שלי (הוראות, דגשים, הערות, שרירים, רמה, קפיצת משקל. השם, ההיסטוריה והתגיות נשארים):</item>
+        <item quantity="two">לעדכן מהקובץ %1$d תרגילים שלי (הוראות, דגשים, הערות, שרירים, רמה, קפיצת משקל. השם, ההיסטוריה והתגיות נשארים):</item>
+        <item quantity="other">לעדכן מהקובץ %1$d תרגילים שלי (הוראות, דגשים, הערות, שרירים, רמה, קפיצת משקל. השם, ההיסטוריה והתגיות נשארים):</item>
+    </plurals>
+    <plurals name="data_preview_replace_workouts">
+        <item quantity="one">להחליף אימון אחד שלי בזה שבקובץ באותו שם (במקום להוסיף עותק. תוכניות והיסטוריה נשארות מקושרות):</item>
+        <item quantity="two">להחליף %1$d אימונים שלי באלה שבקובץ באותו שם (במקום להוסיף עותקים. תוכניות והיסטוריה נשארות מקושרות):</item>
+        <item quantity="other">להחליף %1$d אימונים שלי באלה שבקובץ באותו שם (במקום להוסיף עותקים. תוכניות והיסטוריה נשארות מקושרות):</item>
+    </plurals>
+    <string name="data_imported_updated">עודכנו: %1$d תרגילים, %2$d אימונים.</string>
     <plurals name="data_preview_add_tags">
         <item quantity="one">להוסיף גם את התגיות מהקובץ לתרגיל אחד שלי (רק מוסיף תגיות):</item>
         <item quantity="two">להוסיף גם את התגיות מהקובץ ל-%1$d תרגילים שלי (רק מוסיף תגיות):</item>

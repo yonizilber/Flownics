@@ -5,6 +5,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -142,6 +143,24 @@ class MigrationTest {
             db.query("SELECT COUNT(*) FROM body_weights").use { cursor ->
                 cursor.moveToFirst()
                 assertEquals(3, cursor.getInt(0))
+            }
+        }
+    }
+
+    @Test
+    fun migrate20To21GivesExercisesAWeightStepThatStartsEmpty() {
+        helper.createDatabase(TEST_DB, 20).use { db ->
+            db.execSQL(
+                "INSERT INTO exercises (id, name, category, extraCategories, primaryMuscles, secondaryMuscles, equipment, cuesJson, instructionsJson, " +
+                    "stagesJson, mediaJson, measureMode, unilateral, level, variationOf, notes, tagsJson, general, quickAdded, createdAtMillis, updatedAtMillis) " +
+                    "VALUES (1, 'Lateral raise', 'STRENGTH', '', '', '', '', '[]', '[]', '[]', '[]', 'REPS_WEIGHT', 0, NULL, NULL, '', '[]', 0, 0, 0, 0)",
+            )
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 21, true, MIGRATION_20_21).use { db ->
+            db.query("SELECT name, weightStepKg FROM exercises").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals("Lateral raise", cursor.getString(0))
+                assertTrue(cursor.isNull(1))
             }
         }
     }

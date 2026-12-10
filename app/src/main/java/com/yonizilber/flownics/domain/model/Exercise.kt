@@ -35,6 +35,8 @@ data class Exercise(
     val general: Boolean = false,
     /** Made from just a name during a workout; its details are still to be filled in. */
     val quickAdded: Boolean = false,
+    /** How much the weight goes up or down by in the player; null is [DEFAULT_WEIGHT_STEP_KG]. */
+    val weightStepKg: Double? = null,
     val createdAtMillis: Long = 0,
     val updatedAtMillis: Long = 0,
 ) {
@@ -43,6 +45,12 @@ data class Exercise(
 }
 
 /** A free label on an exercise; [note] says what this exercise does for it ("opens the adductors"). */
+/** The weight step when an exercise has none of its own: a pair of small plates. */
+const val DEFAULT_WEIGHT_STEP_KG = 2.5
+
+/** The weight steps offered: dumbbells and small plates come in these. */
+val WEIGHT_STEPS_KG = listOf(0.5, 1.0, 1.25, 2.0, 2.5, 5.0)
+
 data class ExerciseTag(val name: String, val note: String = "")
 
 /** What a tag is for, written once for all its exercises ("side split: the goal is the floor by summer"). */

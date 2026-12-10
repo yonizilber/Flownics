@@ -49,6 +49,12 @@ class ImportPreview internal constructor(
     val tagsToAdd: Map<Long, List<TagJson>> = emptyMap(),
     /** The names of those exercises (by id), to show. */
     val taggedNames: Map<Long, String> = emptyMap(),
+    /** The user's exercises (by id) the file describes differently, with the file's version. */
+    val exerciseUpdates: Map<Long, ExerciseDto> = emptyMap(),
+    /** The user's workouts with a name in the file: the file's workout id to the user's. */
+    val workoutReplacements: Map<Long, Long> = emptyMap(),
+    /** The file's workout names by its ids, to show. */
+    val workoutNames: Map<Long, String> = emptyMap(),
     /** What a restore would replace. */
     val current: Counts,
     internal val bundle: ReadBundle,
@@ -57,7 +63,14 @@ class ImportPreview internal constructor(
 
 data class Counts(val exercises: Int, val workouts: Int, val sessions: Int)
 
-data class ImportResult(val exercisesAdded: Int, val exercisesReused: Int, val workoutsAdded: Int, val sessions: Int)
+data class ImportResult(
+    val exercisesAdded: Int,
+    val exercisesReused: Int,
+    val workoutsAdded: Int,
+    val sessions: Int,
+    val exercisesUpdated: Int = 0,
+    val workoutsReplaced: Int = 0,
+)
 
 /** Restoring while a workout is under way would pull the plan out from under the player. */
 class WorkoutRunningException : IOException("A workout is in progress")
@@ -237,6 +250,9 @@ class DataTransfer @Inject constructor(
                 clashes = if (bundle.manifest.kind == BundleKind.SHARE) BundleMerge.clashes(bundle.data, mine) else emptyList(),
                 tagsToAdd = tagsToAdd,
                 taggedNames = entities.filter { it.id in tagsToAdd }.associate { it.id to it.name },
+                exerciseUpdates = if (bundle.manifest.kind == BundleKind.SHARE) BundleMerge.exerciseUpdates(bundle.data, entities.map { it.toDto(json) }) else emptyMap(),
+                workoutReplacements = if (bundle.manifest.kind == BundleKind.SHARE) BundleMerge.workoutReplacements(bundle.data, dao.workouts().map { it.id to it.name }) else emptyMap(),
+                workoutNames = bundle.data.workouts.associate { it.id to it.name },
                 current = Counts(mine.size, dao.workouts().size, dao.completedCount()),
                 bundle = bundle,
                 staging = staging,
@@ -254,10 +270,19 @@ class DataTransfer @Inject constructor(
 
     /** Adds a shared file's exercises and workouts to the library; nothing already there changes. */
     /**
-     * Adds the file to the library. With [addTags] (only when reusing the user's exercises), the
-     * file's tags are added to those exercises too; nothing else of theirs changes.
+     * Adds the file to the library. Only when reusing the user's exercises, and each only when
+     * asked: [addTags] adds the file's tags to them; [updateExercises] writes the file's
+     * instructions, cues, notes, muscles, level, stages and weight step over theirs; and
+     * [replaceWorkouts] puts the file's workouts in place of the user's of the same name (same
+     * workout, so plans and history stay linked) instead of adding copies.
      */
-    suspend fun importShare(preview: ImportPreview, reuseExisting: Boolean, addTags: Boolean = false): ImportResult = withContext(Dispatchers.IO) {
+    suspend fun importShare(
+        preview: ImportPreview,
+        reuseExisting: Boolean,
+        addTags: Boolean = false,
+        updateExercises: Boolean = false,
+        replaceWorkouts: Boolean = false,
+    ): ImportResult = withContext(Dispatchers.IO) {
         check(preview.kind == BundleKind.SHARE)
         val data = preview.bundle.data
         val plan = BundleMerge.planShare(
@@ -282,9 +307,34 @@ class DataTransfer @Inject constructor(
                         .map { it.toEntity(exerciseId = ids.getValue(it.exerciseId), addedExerciseId = it.addedExerciseId?.let(ids::get)) },
                 )
                 dao.insertNotes(data.aiNotes.filter { it.exerciseId in added }.map { it.toEntity(json, ids.getValue(it.exerciseId)) })
+                val updates = if (reuseExisting && updateExercises) preview.exerciseUpdates else emptyMap()
+                updates.forEach { (id, file) ->
+                    val own = db.exerciseDao().get(id) ?: return@forEach
+                    val theirs = file.toEntity(json)
+                    db.exerciseDao().update(
+                        own.copy(
+                            instructionsJson = theirs.instructionsJson, cuesJson = theirs.cuesJson, notes = theirs.notes,
+                            equipment = theirs.equipment, primaryMuscles = theirs.primaryMuscles, secondaryMuscles = theirs.secondaryMuscles,
+                            level = theirs.level, stagesJson = theirs.stagesJson, weightStepKg = theirs.weightStepKg,
+                            updatedAtMillis = System.currentTimeMillis(),
+                        ),
+                    )
+                }
                 // Workouts get new ids; a rest-filler pointing at another workout of the file follows it.
+                // One the user chose to replace keeps its id and name (plans and history stay linked).
+                val replace = if (reuseExisting && replaceWorkouts) preview.workoutReplacements else emptyMap()
                 val workoutIds = plan.workouts.associate { w ->
-                    w.id to dao.insertWorkout(w.toEntity(json, id = 0, blocks = BundleMerge.remap(w.blocks, ids), restFillerWorkoutId = null))
+                    val blocks = BundleMerge.remap(w.blocks, ids)
+                    val own = replace[w.id]?.let { db.workoutTemplateDao().get(it) }
+                    if (own != null) {
+                        db.workoutTemplateDao().update(
+                            w.toEntity(json, id = own.id, name = own.name, blocks = blocks, restFillerWorkoutId = null)
+                                .copy(createdAtMillis = own.createdAtMillis, updatedAtMillis = System.currentTimeMillis()),
+                        )
+                        w.id to own.id
+                    } else {
+                        w.id to dao.insertWorkout(w.toEntity(json, id = 0, blocks = blocks, restFillerWorkoutId = null))
+                    }
                 }
                 plan.workouts.forEach { w ->
                     w.restFillerWorkoutId?.let(workoutIds::get)?.let { filler -> dao.setRestFiller(workoutIds.getValue(w.id), filler) }
@@ -306,7 +356,12 @@ class DataTransfer @Inject constructor(
         } finally {
             discard(preview)
         }
-        ImportResult(plan.insert.size, plan.reuse.size, plan.workouts.size, 0)
+        val replaced = if (reuseExisting && replaceWorkouts) preview.workoutReplacements.size else 0
+        ImportResult(
+            plan.insert.size, plan.reuse.size, plan.workouts.size - replaced, 0,
+            exercisesUpdated = if (reuseExisting && updateExercises) preview.exerciseUpdates.size else 0,
+            workoutsReplaced = replaced,
+        )
     }
 
     /** Replaces everything in the app with a backup. Refused while a workout is under way. */

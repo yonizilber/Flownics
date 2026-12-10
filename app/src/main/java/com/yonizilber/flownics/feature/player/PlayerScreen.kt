@@ -85,6 +85,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yonizilber.flownics.R
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import com.yonizilber.flownics.domain.model.DEFAULT_WEIGHT_STEP_KG
 import com.yonizilber.flownics.domain.player.AddPlace
 import com.yonizilber.flownics.domain.history.volumeKg
 import com.yonizilber.flownics.domain.model.Exercise
@@ -113,7 +116,8 @@ import com.yonizilber.flownics.ui.component.progressText
 import kotlinx.coroutines.delay
 import java.io.File
 
-private const val WEIGHT_STEP_KG = 2.5
+/** Steps like 1.25 add up without float noise (7.5 + 1.25 + 1.25 stays 10). */
+private fun roundKg(kg: Double): Double = Math.round(kg * 100) / 100.0
 private const val ADJUST_SECONDS = 15
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -704,15 +708,16 @@ private fun CueList(cues: List<String>) {
 @Composable
 private fun EntryFields(exercise: Exercise?, entry: SetTarget, onChange: (SetTarget) -> Unit) {
     val mode = exercise?.measureMode ?: MeasureMode.REPS
+    val step = exercise?.weightStepKg ?: DEFAULT_WEIGHT_STEP_KG
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MainEntry(mode, entry, onChange)
+        MainEntry(mode, entry, step, onChange)
         // A drop set: as many as possible with the weight, then on at once with less or none.
-        if (mode == MeasureMode.REPS_WEIGHT) MoreParts(entry, onChange)
+        if (mode == MeasureMode.REPS_WEIGHT) MoreParts(entry, step, onChange)
     }
 }
 
 @Composable
-private fun MoreParts(entry: SetTarget, onChange: (SetTarget) -> Unit) {
+private fun MoreParts(entry: SetTarget, step: Double, onChange: (SetTarget) -> Unit) {
     fun change(i: Int, part: SetPart) = onChange(entry.copy(more = entry.more.toMutableList().also { it[i] = part }))
     if (entry.more.isNotEmpty()) {
         Text(stringResource(R.string.player_more_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -724,7 +729,7 @@ private fun MoreParts(entry: SetTarget, onChange: (SetTarget) -> Unit) {
                 value = part.reps,
                 onValueChange = { change(i, part.copy(reps = it)) },
             )
-            WeightStepper(part.weightKg ?: 0.0, zeroText = stringResource(R.string.player_more_no_weight)) { kg -> change(i, part.copy(weightKg = kg.takeIf { it > 0 })) }
+            WeightStepper(part.weightKg ?: 0.0, step, zeroText = stringResource(R.string.player_more_no_weight)) { kg -> change(i, part.copy(weightKg = kg.takeIf { it > 0 })) }
             IconButton(onClick = { onChange(entry.copy(more = entry.more.filterIndexed { k, _ -> k != i })) }) {
                 Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.player_more_remove))
             }
@@ -739,7 +744,7 @@ private fun MoreParts(entry: SetTarget, onChange: (SetTarget) -> Unit) {
 }
 
 @Composable
-private fun MainEntry(mode: MeasureMode, entry: SetTarget, onChange: (SetTarget) -> Unit) {
+private fun MainEntry(mode: MeasureMode, entry: SetTarget, step: Double, onChange: (SetTarget) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -762,13 +767,20 @@ private fun MainEntry(mode: MeasureMode, entry: SetTarget, onChange: (SetTarget)
             MeasureMode.TIME -> Unit
         }
         if (mode == MeasureMode.REPS_WEIGHT) {
-            WeightStepper(entry.weightKg ?: 0.0) { kg -> onChange(entry.copy(weightKg = kg.takeIf { it > 0 })) }
+            WeightStepper(entry.weightKg ?: 0.0, step) { kg -> onChange(entry.copy(weightKg = kg.takeIf { it > 0 })) }
         }
     }
 }
 
 @Composable
-private fun WeightStepper(value: Double, zeroText: String? = null, onValueChange: (Double) -> Unit) {
+private fun WeightStepper(value: Double, step: Double, zeroText: String? = null, onValueChange: (Double) -> Unit) {
+    var typing by remember { mutableStateOf(false) }
+    if (typing) {
+        WeightDialog(value, onDismiss = { typing = false }) {
+            typing = false
+            onValueChange(it)
+        }
+    }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             stringResource(R.string.wedit_weight),
@@ -777,11 +789,14 @@ private fun WeightStepper(value: Double, zeroText: String? = null, onValueChange
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             FilledTonalIconButton(
-                onClick = { onValueChange((value - WEIGHT_STEP_KG).coerceAtLeast(0.0)) },
+                onClick = { onValueChange(roundKg(value - step).coerceAtLeast(0.0)) },
                 enabled = value > 0,
             ) { Icon(Icons.Outlined.Remove, contentDescription = stringResource(R.string.wedit_decrease)) }
-            Text(if (value <= 0 && zeroText != null) zeroText else formatWeight(value), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            FilledTonalIconButton(onClick = { onValueChange(value + WEIGHT_STEP_KG) }) {
+            // Tapping the number types an exact weight.
+            TextButton(onClick = { typing = true }) {
+                Text(if (value <= 0 && zeroText != null) zeroText else formatWeight(value), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            }
+            FilledTonalIconButton(onClick = { onValueChange(roundKg(value + step)) }) {
                 Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.wedit_increase))
             }
         }
@@ -965,5 +980,32 @@ private fun TagLine(exercise: Exercise) {
         exercise.tags.joinToString(" · ") { "#" + it.name },
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+/** Typing the weight: any value, comma or point; empty or 0 is without weight. */
+@Composable
+private fun WeightDialog(value: Double, onDismiss: () -> Unit, onDone: (Double) -> Unit) {
+    var text by remember { mutableStateOf(if (value > 0) formatWeight(value) else "") }
+    val parsed = text.replace(',', '.').trim().let { if (it.isEmpty()) 0.0 else it.toDoubleOrNull() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.wedit_weight)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                isError = parsed == null || parsed < 0,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                suffix = { Text("kg") },
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { parsed?.takeIf { it >= 0 }?.let { onDone(roundKg(it)) } }, enabled = parsed != null && parsed >= 0) {
+                Text(stringResource(R.string.dup_ok))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

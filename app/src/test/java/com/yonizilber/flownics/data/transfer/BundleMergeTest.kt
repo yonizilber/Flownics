@@ -28,6 +28,22 @@ class BundleMergeTest {
     )
 
     @Test
+    fun onlyMyExercisesTheFileDescribesDifferentlyAreOfferedForUpdate() {
+        val mineSame = exercise(100, "Squat").copy(instructions = listOf("down", "up"), primaryMuscles = listOf("QUADS", "GLUTES"))
+        val mineOld = exercise(101, "Hip stretch").copy(cues = listOf("breathe"))
+        val file = data.copy(exercises = listOf(
+            // Same content, muscles in another order: nothing to update.
+            exercise(1, "squat").copy(instructions = listOf("down", "up"), primaryMuscles = listOf("GLUTES", "QUADS")),
+            exercise(2, "Hip stretch").copy(cues = listOf("breathe", "hips square"), weightStepKg = 1.0),
+            exercise(3, "Breathing"),
+        ))
+        val updates = BundleMerge.exerciseUpdates(file, listOf(mineSame, mineOld))
+        assertEquals(setOf(101L), updates.keys)
+        assertEquals(1.0, updates.getValue(101L).weightStepKg)
+        assertEquals(mapOf(10L to 7L), BundleMerge.workoutReplacements(file, listOf(7L to " legs", 8L to "Arms")))
+    }
+
+    @Test
     fun tagsAreAddedOnlyToMyExercisesThatLackThem() {
         val file = data.copy(exercises = listOf(
             exercise(1, "Squat").copy(tags = listOf(TagJson("Side split", "adductors"), TagJson("legs"))),

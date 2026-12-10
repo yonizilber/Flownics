@@ -40,6 +40,7 @@ fun ExerciseEntity.toDomain(json: Json): Exercise = Exercise(
     tags = json.decodeFromString(ListSerializer(TagJson.serializer()), tagsJson).map { ExerciseTag(it.name, it.note) },
     general = general,
     quickAdded = quickAdded,
+    weightStepKg = weightStepKg,
     createdAtMillis = createdAtMillis,
     updatedAtMillis = updatedAtMillis,
 )
@@ -73,6 +74,7 @@ fun Exercise.toEntity(json: Json): ExerciseEntity = ExerciseEntity(
     ),
     general = general,
     quickAdded = quickAdded,
+    weightStepKg = weightStepKg,
     createdAtMillis = createdAtMillis,
     updatedAtMillis = updatedAtMillis,
 )

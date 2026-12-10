@@ -57,10 +57,12 @@ class DataViewModel @Inject constructor(
         }
     }
 
-    fun importShare(reuseExisting: Boolean, addTags: Boolean) {
+    fun importShare(choice: ShareImportChoice) {
         val preview = _state.value.preview ?: return
         _state.update { it.copy(preview = null) }
-        work(DataBusy.IMPORTING) { DataMessage.Imported(transfer.importShare(preview, reuseExisting, addTags)) }
+        work(DataBusy.IMPORTING) {
+            DataMessage.Imported(transfer.importShare(preview, choice.reuse, choice.addTags, choice.updateExercises, choice.replaceWorkouts))
+        }
     }
 
     fun restore() {
@@ -102,3 +104,6 @@ class DataViewModel @Inject constructor(
         _state.value.preview?.let(transfer::discard)
     }
 }
+
+/** What the user chose in the import preview of a shared file. */
+data class ShareImportChoice(val reuse: Boolean, val addTags: Boolean, val updateExercises: Boolean, val replaceWorkouts: Boolean)

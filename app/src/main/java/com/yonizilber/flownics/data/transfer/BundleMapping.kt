@@ -63,6 +63,7 @@ internal fun ExerciseEntity.toDto(json: Json) = ExerciseDto(
     tags = json.decodeFromString(ListSerializer(TagJson.serializer()), tagsJson),
     general = general,
     quickAdded = quickAdded,
+    weightStepKg = weightStepKg,
     createdAtMillis = createdAtMillis,
     updatedAtMillis = updatedAtMillis,
 )
@@ -93,6 +94,7 @@ internal fun ExerciseDto.toEntity(
     tagsJson = json.encodeToString(ListSerializer(TagJson.serializer()), tags),
     general = general,
     quickAdded = quickAdded,
+    weightStepKg = weightStepKg,
     createdAtMillis = createdAtMillis,
     updatedAtMillis = updatedAtMillis,
 )
@@ -368,6 +370,30 @@ object BundleMerge {
             val added = e.tags.filter { it.name.isNotBlank() && key(it.name) !in have }.distinctBy { key(it.name) }
             if (added.isEmpty()) null else own.first to added
         }.toMap()
+    }
+
+    /**
+     * The user's exercises (by id) that the file describes differently under the same name: its
+     * instructions, cues, notes, equipment, muscles, level, stages or weight step. What "update my
+     * exercises from the file" would write over. Name, kind, way of measuring, media, family and
+     * tags are never touched by it. [mine] are the user's exercises as file entries.
+     */
+    fun exerciseUpdates(data: BundleData, mine: List<ExerciseDto>): Map<Long, ExerciseDto> {
+        val byName = mine.associateBy { key(it.name) }
+        fun content(e: ExerciseDto) = listOf(
+            e.instructions, e.cues, e.notes.trim(), e.equipment.trim(), e.primaryMuscles.toSet(), e.secondaryMuscles.toSet(),
+            e.level, e.stages, e.weightStepKg,
+        )
+        return data.exercises.mapNotNull { e ->
+            val own = byName[key(e.name)] ?: return@mapNotNull null
+            if (content(own) == content(e)) null else own.id to e
+        }.toMap()
+    }
+
+    /** The user's workouts (by the file's workout id) with the same name as one in the file. */
+    fun workoutReplacements(data: BundleData, mine: List<Pair<Long, String>>): Map<Long, Long> {
+        val byName = mine.associate { (id, name) -> key(name) to id }
+        return data.workouts.mapNotNull { w -> byName[key(w.name)]?.let { w.id to it } }.toMap()
     }
 
     /** Exercises in the file whose name the user already has. */

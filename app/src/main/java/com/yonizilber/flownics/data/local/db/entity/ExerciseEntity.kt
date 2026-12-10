@@ -33,6 +33,8 @@ data class ExerciseEntity(
     @ColumnInfo(defaultValue = "[]") val tagsJson: String = "[]",
     @ColumnInfo(defaultValue = "0") val general: Boolean = false,
     @ColumnInfo(defaultValue = "0") val quickAdded: Boolean = false,
+    // Added in v21: how much a weight goes up or down by in the player; null is the app's 2.5 kg.
+    val weightStepKg: Double? = null,
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
 )

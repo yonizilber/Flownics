@@ -59,6 +59,8 @@ data class ExerciseEditorState(
     /** Every kind it is, in the order chosen: the first is the main one (its icon). Never empty. */
     val categories: List<ExerciseCategory> = listOf(ExerciseCategory.STRENGTH),
     val measureMode: MeasureMode = MeasureMode.REPS,
+    /** With weight: how much it goes up or down by in the player; null is the app's default. */
+    val weightStepKg: Double? = null,
     val unilateral: Boolean = false,
     val level: Int? = null,
     /** The base exercise, when this one is a variation of it; its name for display. */
@@ -311,6 +313,8 @@ class ExerciseEditViewModel @Inject constructor(
     /** Makes a chosen kind the main one. */
     fun onCategoryMain(value: ExerciseCategory) = edit { if (value in it.categories) it.copy(categories = listOf(value) + (it.categories - value)) else it }
     fun onMeasureModeChange(value: MeasureMode) = edit { it.copy(measureMode = value) }
+
+    fun onWeightStepChange(value: Double?) = edit { it.copy(weightStepKg = value) }
     fun onUnilateralChange(value: Boolean) = edit { it.copy(unilateral = value) }
     fun onLevelChange(value: Int?) = edit { it.copy(level = value) }
     fun onClearVariationOf() = edit { it.copy(variationOf = null, variationOfName = null) }
@@ -434,6 +438,7 @@ class ExerciseEditViewModel @Inject constructor(
         name = name,
         categories = categories,
         measureMode = measureMode,
+        weightStepKg = weightStepKg,
         unilateral = unilateral,
         level = level,
         muscles = MuscleSelection(primaryMuscles, secondaryMuscles),
@@ -463,6 +468,7 @@ class ExerciseEditViewModel @Inject constructor(
             .map { ExerciseStage(it.name.trim(), it.description.trim(), it.seconds.toIntOrNull()?.takeIf { s -> s > 0 }) },
         media = media,
         measureMode = measureMode,
+        weightStepKg = weightStepKg,
         unilateral = unilateral,
         level = level,
         variationOf = variationOf,

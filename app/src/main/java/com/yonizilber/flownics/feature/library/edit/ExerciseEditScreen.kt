@@ -80,6 +80,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yonizilber.flownics.R
+import com.yonizilber.flownics.ui.component.formatWeight
+import com.yonizilber.flownics.domain.model.WEIGHT_STEPS_KG
+import com.yonizilber.flownics.domain.model.DEFAULT_WEIGHT_STEP_KG
 import com.yonizilber.flownics.domain.model.ExerciseCategory
 import com.yonizilber.flownics.domain.model.ExerciseLevel
 import com.yonizilber.flownics.domain.model.MeasureMode
@@ -199,6 +202,7 @@ fun ExerciseEditScreen(
 
             CategoryPicker(state.categories, viewModel::onCategoryToggle, viewModel::onCategoryMain)
             MeasurePicker(state.measureMode, viewModel::onMeasureModeChange)
+            if (state.measureMode == MeasureMode.REPS_WEIGHT) WeightStepPicker(state.weightStepKg, viewModel::onWeightStepChange)
             LevelPicker(state.level, viewModel::onLevelChange)
             state.variationOfName?.let { base ->
                 InputChip(
@@ -422,6 +426,25 @@ private fun MeasurePicker(selected: MeasureMode, onSelect: (MeasureMode) -> Unit
                     selected = mode == selected,
                     onClick = { onSelect(mode) },
                     label = { Text(stringResource(mode.labelRes)) },
+                )
+            }
+        }
+    }
+}
+
+/** How much the weight changes per tap in the player: every kilo counts in some exercises, not in others. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WeightStepPicker(selected: Double?, onSelect: (Double?) -> Unit) {
+    val current = selected ?: DEFAULT_WEIGHT_STEP_KG
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(R.string.edit_weight_step), stringResource(R.string.edit_weight_step_hint))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WEIGHT_STEPS_KG.forEach { kg ->
+                FilterChip(
+                    selected = kg == current,
+                    onClick = { onSelect(kg.takeIf { it != DEFAULT_WEIGHT_STEP_KG }) },
+                    label = { Text(formatWeight(kg) + " kg") },
                 )
             }
         }

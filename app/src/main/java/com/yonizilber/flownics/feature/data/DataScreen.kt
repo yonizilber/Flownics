@@ -248,6 +248,12 @@ private fun MessageCard(message: DataMessage, onDismiss: () -> Unit) {
                                 " " + pluralStringResource(R.plurals.data_imported_workouts, message.result.workoutsAdded, message.result.workoutsAdded),
                             style = MaterialTheme.typography.bodyLarge,
                         )
+                        if (message.result.exercisesUpdated > 0 || message.result.workoutsReplaced > 0) {
+                            Text(
+                                stringResource(R.string.data_imported_updated, message.result.exercisesUpdated, message.result.workoutsReplaced),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                         if (message.result.exercisesReused > 0) {
                             Text(
                                 pluralStringResource(R.plurals.data_imported_reused, message.result.exercisesReused, message.result.exercisesReused),
@@ -293,9 +299,12 @@ private fun previewCounts(preview: ImportPreview): String {
 }
 
 @Composable
-private fun SharePreviewDialog(preview: ImportPreview, onImport: (Boolean, Boolean) -> Unit, onCancel: () -> Unit) {
+private fun SharePreviewDialog(preview: ImportPreview, onImport: (ShareImportChoice) -> Unit, onCancel: () -> Unit) {
     var reuse by rememberSaveable { mutableStateOf(true) }
     var addTags by rememberSaveable { mutableStateOf(true) }
+    // These write over what the user has: off until ticked.
+    var updateExercises by rememberSaveable { mutableStateOf(false) }
+    var replaceWorkouts by rememberSaveable { mutableStateOf(false) }
     val dates = rememberDateTexts()
     AlertDialog(
         onDismissRequest = onCancel,
@@ -305,7 +314,13 @@ private fun SharePreviewDialog(preview: ImportPreview, onImport: (Boolean, Boole
                 Text(stringResource(R.string.data_preview_made, dates.fullDate(preview.createdAtMillis)), style = MaterialTheme.typography.bodySmall)
                 Text(previewCounts(preview), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    stringResource(if (preview.tagsToAdd.isNotEmpty()) R.string.data_preview_share_adds_tags else R.string.data_preview_share_adds),
+                    stringResource(
+                        if (preview.tagsToAdd.isNotEmpty() || preview.exerciseUpdates.isNotEmpty() || preview.workoutReplacements.isNotEmpty()) {
+                            R.string.data_preview_share_adds_tags
+                        } else {
+                            R.string.data_preview_share_adds
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (preview.clashes.isNotEmpty()) {
@@ -326,6 +341,22 @@ private fun SharePreviewDialog(preview: ImportPreview, onImport: (Boolean, Boole
                         }
                     }
                 }
+                if (reuse && preview.exerciseUpdates.isNotEmpty()) {
+                    CheckRow(
+                        checked = updateExercises,
+                        onChange = { updateExercises = it },
+                        text = pluralStringResource(R.plurals.data_preview_update_exercises, preview.exerciseUpdates.size, preview.exerciseUpdates.size) + "\n" +
+                            preview.exerciseUpdates.values.joinToString("\n") { "• " + it.name },
+                    )
+                }
+                if (reuse && preview.workoutReplacements.isNotEmpty()) {
+                    val names = preview.workoutReplacements.keys.mapNotNull { id -> preview.workoutNames[id] }
+                    CheckRow(
+                        checked = replaceWorkouts,
+                        onChange = { replaceWorkouts = it },
+                        text = pluralStringResource(R.plurals.data_preview_replace_workouts, names.size, names.size) + "\n" + names.joinToString("\n") { "• $it" },
+                    )
+                }
                 // Only adds tags to the user's own exercises, and only when asked: nothing else of theirs changes.
                 if (reuse && preview.tagsToAdd.isNotEmpty()) {
                     Row(
@@ -343,7 +374,18 @@ private fun SharePreviewDialog(preview: ImportPreview, onImport: (Boolean, Boole
                 }
             }
         },
-        confirmButton = { Button(onClick = { onImport(reuse, reuse && addTags && preview.tagsToAdd.isNotEmpty()) }) { Text(stringResource(R.string.data_preview_import)) } },
+        confirmButton = {
+            Button(onClick = {
+                onImport(
+                    ShareImportChoice(
+                        reuse = reuse,
+                        addTags = reuse && addTags && preview.tagsToAdd.isNotEmpty(),
+                        updateExercises = reuse && updateExercises && preview.exerciseUpdates.isNotEmpty(),
+                        replaceWorkouts = reuse && replaceWorkouts && preview.workoutReplacements.isNotEmpty(),
+                    ),
+                )
+            }) { Text(stringResource(R.string.data_preview_import)) }
+        },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
     )
 }
@@ -394,4 +436,15 @@ fun transferErrorText(res: Resources, e: Throwable): String = when (e) {
     is BundleException.Invalid -> res.getString(R.string.data_error_invalid, e.detail)
     is WorkoutRunningException -> res.getString(R.string.data_error_workout_running)
     else -> res.getString(R.string.data_error_io, e.message ?: e.javaClass.simpleName)
+}
+
+@Composable
+private fun CheckRow(checked: Boolean, onChange: (Boolean) -> Unit, text: String) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
+    }
 }
