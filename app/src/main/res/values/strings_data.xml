@@ -73,6 +73,11 @@
     <string name="data_preview_made">Made %1$s</string>
     <string name="data_preview_share_title">Import from a friend?</string>
     <string name="data_preview_share_adds">These are added to your library. Nothing you already have is changed.</string>
+    <string name="data_preview_share_adds_tags">These are added to your library. Nothing you already have is changed, except the tags below if you tick them.</string>
+    <plurals name="data_preview_add_tags">
+        <item quantity="one">Also add the file\'s tags to 1 exercise of mine (only adds tags):</item>
+        <item quantity="other">Also add the file\'s tags to %1$d exercises of mine (only adds tags):</item>
+    </plurals>
     <plurals name="data_preview_clashes">
         <item quantity="one">You already have %1$d exercise with the same name:</item>
         <item quantity="other">You already have %1$d exercises with the same names:</item>

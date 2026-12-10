@@ -355,6 +355,21 @@ object BundleMerge {
         return SharePlan(insert, reuse, workouts)
     }
 
+    /**
+     * Tags the file gives exercises the user already has by name, and those exercises don't carry
+     * yet: what "add the file's tags to my exercises" adds (only adds; nothing is removed or
+     * renamed). [mine] is the user's library as (id, name, tags); the result is by the user's id.
+     */
+    fun tagsToAdd(data: BundleData, mine: List<Triple<Long, String, List<TagJson>>>): Map<Long, List<TagJson>> {
+        val byName = mine.associateBy { key(it.second) }
+        return data.exercises.mapNotNull { e ->
+            val own = byName[key(e.name)] ?: return@mapNotNull null
+            val have = own.third.map { key(it.name) }.toSet()
+            val added = e.tags.filter { it.name.isNotBlank() && key(it.name) !in have }.distinctBy { key(it.name) }
+            if (added.isEmpty()) null else own.first to added
+        }.toMap()
+    }
+
     /** Exercises in the file whose name the user already has. */
     fun clashes(data: BundleData, mine: List<Pair<Long, String>>): List<String> {
         val names = mine.map { key(it.second) }.toSet()

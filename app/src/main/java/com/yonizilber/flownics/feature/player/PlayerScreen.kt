@@ -393,6 +393,7 @@ private fun WorkContent(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (exercise != null) TagLine(exercise)
             }
         }
         exercise?.media?.firstOrNull { it.kind == MediaKind.IMAGE }?.let { image ->
@@ -488,6 +489,7 @@ private fun RestContent(
                         CategoryAvatar(active.category, size = 40.dp)
                         Text(active.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     }
+                    TagLine(active)
                     StageProgress(active, phase, bothSides = true)
                     CueList(active.cues)
                     TextButton(onClick = { onOpenExercise(active.id) }) {
@@ -522,6 +524,7 @@ private fun RoundInRest(step: RestStep, library: Map<Long, Exercise>, onOpenExer
                     Column(Modifier.weight(1f)) {
                         Text(exercise?.name ?: stringResource(R.string.player_active_rest_missing), style = MaterialTheme.typography.titleMedium, color = if (exercise == null) MaterialTheme.colorScheme.error else Color.Unspecified)
                         part.target?.let { t -> Text(formatTarget(t, exercise), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        if (exercise != null) TagLine(exercise)
                     }
                     if (exercise != null) {
                         IconButton(onClick = { onOpenExercise(exercise.id) }) {
@@ -952,4 +955,15 @@ private fun sideSuffix(side: Side?): String = when (side) {
     Side.LEFT -> " (${stringResource(R.string.side_left)})"
     Side.RIGHT -> " (${stringResource(R.string.side_right)})"
     null -> ""
+}
+
+/** What the exercise is for, by its tags (say, which split it works toward); nothing when it has none. */
+@Composable
+private fun TagLine(exercise: Exercise) {
+    if (exercise.tags.isEmpty()) return
+    Text(
+        exercise.tags.joinToString(" · ") { "#" + it.name },
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }

@@ -57,10 +57,10 @@ class DataViewModel @Inject constructor(
         }
     }
 
-    fun importShare(reuseExisting: Boolean) {
+    fun importShare(reuseExisting: Boolean, addTags: Boolean) {
         val preview = _state.value.preview ?: return
         _state.update { it.copy(preview = null) }
-        work(DataBusy.IMPORTING) { DataMessage.Imported(transfer.importShare(preview, reuseExisting)) }
+        work(DataBusy.IMPORTING) { DataMessage.Imported(transfer.importShare(preview, reuseExisting, addTags)) }
     }
 
     fun restore() {

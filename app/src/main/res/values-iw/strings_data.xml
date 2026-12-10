@@ -81,6 +81,12 @@
     <string name="data_preview_made">נוצר ב-%1$s</string>
     <string name="data_preview_share_title">לייבא מחבר?</string>
     <string name="data_preview_share_adds">אלה יתווספו לספרייה שלך. שום דבר שכבר יש לך לא ישתנה.</string>
+    <string name="data_preview_share_adds_tags">אלה יתווספו לספרייה שלך. שום דבר שכבר יש לך לא ישתנה, חוץ מהתגיות שלמטה אם תסמן.</string>
+    <plurals name="data_preview_add_tags">
+        <item quantity="one">להוסיף גם את התגיות מהקובץ לתרגיל אחד שלי (רק מוסיף תגיות):</item>
+        <item quantity="two">להוסיף גם את התגיות מהקובץ ל-%1$d תרגילים שלי (רק מוסיף תגיות):</item>
+        <item quantity="other">להוסיף גם את התגיות מהקובץ ל-%1$d תרגילים שלי (רק מוסיף תגיות):</item>
+    </plurals>
     <plurals name="data_preview_clashes">
         <item quantity="one">כבר יש לך תרגיל אחד באותו שם:</item>
         <item quantity="two">כבר יש לך %1$d תרגילים באותם שמות:</item>

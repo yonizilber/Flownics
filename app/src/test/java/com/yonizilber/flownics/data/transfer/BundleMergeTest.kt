@@ -5,6 +5,7 @@ import com.yonizilber.flownics.data.local.db.entity.BlockJson
 import com.yonizilber.flownics.data.local.db.entity.ItemJson
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import com.yonizilber.flownics.data.local.db.entity.TagJson
 import org.junit.Test
 
 class BundleMergeTest {
@@ -25,6 +26,17 @@ class BundleMergeTest {
         exercises = listOf(exercise(1, "Squat"), exercise(2, "Hip stretch"), exercise(3, "Breathing")),
         workouts = listOf(WorkoutDto(id = 10, name = "Legs", blocks = blocks)),
     )
+
+    @Test
+    fun tagsAreAddedOnlyToMyExercisesThatLackThem() {
+        val file = data.copy(exercises = listOf(
+            exercise(1, "Squat").copy(tags = listOf(TagJson("Side split", "adductors"), TagJson("legs"))),
+            exercise(2, "Hip stretch").copy(tags = listOf(TagJson("Front split"))),
+        ))
+        val mine = listOf(Triple(100L, "squat", listOf(TagJson("Legs"))), Triple(101L, "Other", emptyList()))
+        // "legs" is there already (any case); "Hip stretch" isn't mine, so it is added whole, not tagged.
+        assertEquals(mapOf(100L to listOf(TagJson("Side split", "adductors"))), BundleMerge.tagsToAdd(file, mine))
+    }
 
     @Test
     fun sameNamedExercisesAreReusedOrAddedAsNumberedCopies() {

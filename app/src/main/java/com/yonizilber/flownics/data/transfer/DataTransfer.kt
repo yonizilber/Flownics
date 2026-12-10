@@ -25,6 +25,8 @@ import java.io.IOException
 import java.io.OutputStream
 import java.util.UUID
 import javax.inject.Inject
+import com.yonizilber.flownics.data.local.db.entity.TagJson
+import kotlinx.serialization.builtins.ListSerializer
 import javax.inject.Singleton
 
 /** What to put in a file for friends. Workouts bring the exercises they use. */
@@ -43,6 +45,10 @@ class ImportPreview internal constructor(
     val mediaFiles: Int,
     /** Exercises in a shared file that the user already has by name. */
     val clashes: List<String>,
+    /** Tags the file would add to the user's own exercises (by their id), if the user agrees. */
+    val tagsToAdd: Map<Long, List<TagJson>> = emptyMap(),
+    /** The names of those exercises (by id), to show. */
+    val taggedNames: Map<Long, String> = emptyMap(),
     /** What a restore would replace. */
     val current: Counts,
     internal val bundle: ReadBundle,
@@ -214,7 +220,13 @@ class DataTransfer @Inject constructor(
                 reader.read(input, staging)
             }
             BundleMerge.validate(bundle.data, bundle.manifest.kind, json)
-            val mine = dao.exercises().map { it.id to it.name }
+            val entities = dao.exercises()
+            val mine = entities.map { it.id to it.name }
+            val tagsToAdd = if (bundle.manifest.kind == BundleKind.SHARE) {
+                BundleMerge.tagsToAdd(bundle.data, entities.map { Triple(it.id, it.name, json.decodeFromString(ListSerializer(TagJson.serializer()), it.tagsJson)) })
+            } else {
+                emptyMap()
+            }
             ImportPreview(
                 kind = bundle.manifest.kind,
                 createdAtMillis = bundle.manifest.createdAtMillis,
@@ -223,6 +235,8 @@ class DataTransfer @Inject constructor(
                 sessions = bundle.data.sessions.size,
                 mediaFiles = bundle.media.size,
                 clashes = if (bundle.manifest.kind == BundleKind.SHARE) BundleMerge.clashes(bundle.data, mine) else emptyList(),
+                tagsToAdd = tagsToAdd,
+                taggedNames = entities.filter { it.id in tagsToAdd }.associate { it.id to it.name },
                 current = Counts(mine.size, dao.workouts().size, dao.completedCount()),
                 bundle = bundle,
                 staging = staging,
@@ -239,7 +253,11 @@ class DataTransfer @Inject constructor(
     }
 
     /** Adds a shared file's exercises and workouts to the library; nothing already there changes. */
-    suspend fun importShare(preview: ImportPreview, reuseExisting: Boolean): ImportResult = withContext(Dispatchers.IO) {
+    /**
+     * Adds the file to the library. With [addTags] (only when reusing the user's exercises), the
+     * file's tags are added to those exercises too; nothing else of theirs changes.
+     */
+    suspend fun importShare(preview: ImportPreview, reuseExisting: Boolean, addTags: Boolean = false): ImportResult = withContext(Dispatchers.IO) {
         check(preview.kind == BundleKind.SHARE)
         val data = preview.bundle.data
         val plan = BundleMerge.planShare(
@@ -270,6 +288,13 @@ class DataTransfer @Inject constructor(
                 }
                 plan.workouts.forEach { w ->
                     w.restFillerWorkoutId?.let(workoutIds::get)?.let { filler -> dao.setRestFiller(workoutIds.getValue(w.id), filler) }
+                }
+                if (reuseExisting && addTags) {
+                    preview.tagsToAdd.forEach { (id, added) ->
+                        val entity = dao.exercises().firstOrNull { it.id == id } ?: return@forEach
+                        val tags = json.decodeFromString(ListSerializer(TagJson.serializer()), entity.tagsJson) + added
+                        dao.setTags(id, json.encodeToString(ListSerializer(TagJson.serializer()), tags))
+                    }
                 }
                 // A friend's word on a tag fills in only a tag this phone hasn't described.
                 val described = dao.tagInfos().map { it.key }.toSet()

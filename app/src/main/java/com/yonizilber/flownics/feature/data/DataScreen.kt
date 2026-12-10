@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yonizilber.flownics.R
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import com.yonizilber.flownics.data.transfer.AutoBackup
 import com.yonizilber.flownics.data.transfer.AutoBackupState
 import com.yonizilber.flownics.data.transfer.BackupProblem
@@ -291,8 +293,9 @@ private fun previewCounts(preview: ImportPreview): String {
 }
 
 @Composable
-private fun SharePreviewDialog(preview: ImportPreview, onImport: (Boolean) -> Unit, onCancel: () -> Unit) {
+private fun SharePreviewDialog(preview: ImportPreview, onImport: (Boolean, Boolean) -> Unit, onCancel: () -> Unit) {
     var reuse by rememberSaveable { mutableStateOf(true) }
+    var addTags by rememberSaveable { mutableStateOf(true) }
     val dates = rememberDateTexts()
     AlertDialog(
         onDismissRequest = onCancel,
@@ -301,7 +304,10 @@ private fun SharePreviewDialog(preview: ImportPreview, onImport: (Boolean) -> Un
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.data_preview_made, dates.fullDate(preview.createdAtMillis)), style = MaterialTheme.typography.bodySmall)
                 Text(previewCounts(preview), style = MaterialTheme.typography.bodyLarge)
-                Text(stringResource(R.string.data_preview_share_adds), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(if (preview.tagsToAdd.isNotEmpty()) R.string.data_preview_share_adds_tags else R.string.data_preview_share_adds),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 if (preview.clashes.isNotEmpty()) {
                     Text(
                         pluralStringResource(R.plurals.data_preview_clashes, preview.clashes.size, preview.clashes.size) +
@@ -320,9 +326,24 @@ private fun SharePreviewDialog(preview: ImportPreview, onImport: (Boolean) -> Un
                         }
                     }
                 }
+                // Only adds tags to the user's own exercises, and only when asked: nothing else of theirs changes.
+                if (reuse && preview.tagsToAdd.isNotEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(value = addTags, role = Role.Checkbox, onValueChange = { addTags = it }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = addTags, onCheckedChange = null)
+                        Text(
+                            pluralStringResource(R.plurals.data_preview_add_tags, preview.tagsToAdd.size, preview.tagsToAdd.size) + "\n" +
+                                preview.tagsToAdd.entries.joinToString("\n") { (id, tags) -> "• ${preview.taggedNames[id].orEmpty()}: " + tags.joinToString(", ") { it.name } },
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
             }
         },
-        confirmButton = { Button(onClick = { onImport(reuse) }) { Text(stringResource(R.string.data_preview_import)) } },
+        confirmButton = { Button(onClick = { onImport(reuse, reuse && addTags && preview.tagsToAdd.isNotEmpty()) }) { Text(stringResource(R.string.data_preview_import)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
     )
 }

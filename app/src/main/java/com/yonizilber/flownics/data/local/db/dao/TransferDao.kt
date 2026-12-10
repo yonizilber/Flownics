@@ -112,6 +112,9 @@ interface TransferDao {
     @Insert
     suspend fun insertExercise(entity: ExerciseEntity): Long
 
+    @Query("UPDATE exercises SET tagsJson = :tagsJson WHERE id = :id")
+    suspend fun setTags(id: Long, tagsJson: String)
+
     @Query("UPDATE exercises SET variationOf = :variationOf WHERE id = :id")
     suspend fun setVariationOf(id: Long, variationOf: Long?)
 
