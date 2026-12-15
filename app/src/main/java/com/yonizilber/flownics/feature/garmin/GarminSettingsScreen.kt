@@ -112,6 +112,7 @@ fun GarminSettingsScreen(
                     }
                 }
                 Text(stringResource(R.string.wellness_history_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (wellness.remaining > 0) Text(stringResource(R.string.wellness_remaining, wellness.remaining), style = MaterialTheme.typography.bodyMedium)
                 wellness.lastErrorKind?.let { Text(stringResource(R.string.wellness_sync_stopped, GarminViewModel.errorText(context, it, wellness.lastErrorDetail)), color = MaterialTheme.colorScheme.error) }
                 if (wellness.missing.isNotEmpty()) {
                     Text(

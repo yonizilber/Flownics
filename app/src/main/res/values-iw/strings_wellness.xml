@@ -39,7 +39,7 @@
     <string name="wellness_settings_intro">עם אותו מפתח, כל סנכרון מביא גם שינה (עם השלבים), HRV לילי, דופק מנוחה, Body Battery, סטרס, צעדים ו-VO2max. התשובות של גרמין נשמרות בטלפון כמו שהגיעו, והימים נקראים מהן.</string>
     <string name="wellness_history">כמה זמן אחורה</string>
     <string name="wellness_history_days">%1$d ימים</string>
-    <string name="wellness_history_hint">בערך שלוש בקשות ליום בפעם הראשונה, במרווחים קטנים; היסטוריה ארוכה לוקחת כמה דקות, ונמשכת על פני כמה סנכרונים אם גרמין מבקשת להאט. 730 ימים זה בערך 2,200 בקשות: משאירים את האפליקציה פתוחה במסך הזה ומסנכרנים שוב עד שלא חסר כלום.</string>
+    <string name="wellness_history_hint">בערך שלוש בקשות ליום בפעם הראשונה, במרווחים קטנים. היסטוריה ארוכה (730 ימים זה בערך 2,200 בקשות, כחצי שעה) ממשיכה לבד ברקע כשיש רשת, גם כשהאפליקציה סגורה, עד שלא חסר כלום. ימים ישנים עלולים להגיע בפחות פירוט (ראינו: בלי עקומת דופק לאורך היום, רק הסיכום).</string>
     <string name="wellness_missing_fields">חיפשתי ולא מצאתי בתשובה האחרונה של גרמין (אפשר לראות בסייר הנתונים): %1$s</string>
     <string name="wellness_clear">מחיקת נתוני השינה וההתאוששות שהורדו</string>
     <string name="garmin_error_rate">גרמין ביקשה להאט (יותר מדי בקשות).</string>
@@ -81,4 +81,5 @@
     <string name="endpoint_hr_zones">אזורי דופק</string>
     <string name="endpoint_profile">הגדרות פרופיל</string>
     <string name="endpoint_activities">רשימת פעילויות</string>
+    <string name="wellness_remaining">נותרו %1$d בקשות להשלמת ההיסטוריה: ממשיך ברקע כשיש רשת.</string>
 </resources>

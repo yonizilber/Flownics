@@ -39,7 +39,7 @@
     <string name="wellness_settings_intro">With the same key, each sync also brings sleep (with its stages), overnight HRV, resting heart rate, Body Battery, stress, steps and VO2max. Garmin\'s answers are kept on the phone as they came, and the days are read from them.</string>
     <string name="wellness_history">How far back</string>
     <string name="wellness_history_days">%1$d days</string>
-    <string name="wellness_history_hint">About three requests a day the first time, a little apart; a long history takes a few minutes and goes on over several syncs if Garmin asks to slow down. 730 days is about 2,200 requests: leave the app open on this screen and sync again until nothing is missing.</string>
+    <string name="wellness_history_hint">About three requests a day the first time, a little apart. A long history (730 days is about 2,200 requests, roughly half an hour) goes on by itself in the background whenever there\'s a network, even with the app closed, until nothing is missing. Older days may come with less detail (seen here: no all-day heart-rate curve, only the summary).</string>
     <string name="wellness_missing_fields">Looked for but not in Garmin\'s latest answer (see the data explorer): %1$s</string>
     <string name="wellness_clear">Delete the downloaded sleep and recovery data</string>
     <string name="garmin_error_rate">Garmin asked to slow down (too many requests).</string>
@@ -81,4 +81,5 @@
     <string name="endpoint_hr_zones">Heart-rate zones</string>
     <string name="endpoint_profile">Profile settings</string>
     <string name="endpoint_activities">Activities list</string>
+    <string name="wellness_remaining">%1$d requests left to complete the history: going on in the background when there\'s a network.</string>
 </resources>

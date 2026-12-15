@@ -30,8 +30,11 @@ import java.util.zip.GZIPOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** How the all-day data went in one sync: requests answered, and the error that stopped it, if one did. */
-data class WellnessOutcome(val requests: Int, val errorKind: String? = null, val errorDetail: String? = null)
+/**
+ * How the all-day data went in one sync: requests answered, the error that stopped it (if one did),
+ * and how many requests it didn't get to — those are what the next sync goes on with.
+ */
+data class WellnessOutcome(val requests: Int, val errorKind: String? = null, val errorDetail: String? = null, val remaining: Int = 0)
 
 data class WellnessSettings(
     /** How far back the all-day data is fetched. */
@@ -39,8 +42,10 @@ data class WellnessSettings(
     val lastSyncAtMillis: Long? = null,
     val lastErrorKind: String? = null,
     val lastErrorDetail: String? = null,
-    /** Fields looked for in the latest answers but not found there, by endpoint: shown, not hidden. */
+    /** Fields looked for in the answers for the latest day but not found there, by endpoint: shown, not hidden. */
     val missing: Map<String, List<String>> = emptyMap(),
+    /** Requests the last sync didn't get to (a long history goes on in the background until this is 0). */
+    val remaining: Int = 0,
 ) {
     companion object {
         const val DEFAULT_HISTORY_DAYS = 30
@@ -89,8 +94,10 @@ class WellnessSync @Inject constructor(
             // Oldest first: what's missing gets filled in order.
             .sortedBy { it.second.start }
         var answered = 0
+        var attempted = 0
         var error: GarminException? = null
         for ((endpoint, range) in requests) {
+            attempted++
             try {
                 val bytes = client.get(bearer, GarminSync.BASE + endpoint.pathFor(range.start, range.endInclusive), "application/json")
                 dao.putRaw(GarminRawEntity(endpoint.name, range.start.toString(), range.endInclusive.toString(), System.currentTimeMillis(), gzip(bytes)))
@@ -106,16 +113,27 @@ class WellnessSync @Inject constructor(
                 break
             } catch (e: GarminException) {
                 error = e
+                // Not counted as done: this one is asked again next time.
+                attempted--
                 break
             }
         }
+        val remaining = requests.size - attempted
         if (answered > 0 || error == null) rebuild()
+        val detail = error?.let(::detailOf)
         prefs.edit().apply {
             putLong(KEY_SYNCED, System.currentTimeMillis())
-            if (error != null) putString(KEY_ERROR, error.javaClass.simpleName).putString(KEY_ERROR_DETAIL, error.message) else remove(KEY_ERROR).remove(KEY_ERROR_DETAIL)
+            putInt(KEY_REMAINING, remaining)
+            if (error != null) putString(KEY_ERROR, error.javaClass.simpleName).putString(KEY_ERROR_DETAIL, detail) else remove(KEY_ERROR).remove(KEY_ERROR_DETAIL)
         }.apply()
         _settings.value = load()
-        WellnessOutcome(answered, error?.javaClass?.simpleName, error?.message)
+        WellnessOutcome(answered, error?.javaClass?.simpleName, detail, remaining)
+    }
+
+    /** The error with what lay under it (a network error says which: a timeout, no route, a reset), so a stop can be told apart. */
+    private fun detailOf(e: GarminException): String? {
+        val cause = e.cause ?: return e.message
+        return "${e.message} (${cause.javaClass.simpleName}${cause.message?.let { ": $it" }.orEmpty()})"
     }
 
     /** All days rebuilt from all saved answers: deterministic, the same answers give the same days. */
@@ -132,8 +150,9 @@ class WellnessSync @Inject constructor(
                 } ?: return@forEach
                 answers += RawAnswer(endpoint, LocalDate.parse(r.startDate), LocalDate.parse(r.endDate), r.fetchedAtMillis, root)
             }
-            // What the most recent answer of each kind lacked: said in the settings, never hidden.
-            answers.filter { it.endpoint == endpoint }.maxByOrNull { it.fetchedAtMillis }?.let { a ->
+            // What the answer for the latest day lacked: said in the settings, never hidden. (By day, not by
+            // when it was fetched: a history fetched today is old days, which Garmin keeps with less detail.)
+            answers.filter { it.endpoint == endpoint }.maxWithOrNull(compareBy<RawAnswer>({ it.end }, { it.fetchedAtMillis }))?.let { a ->
                 val reading = WellnessParser.read(a.endpoint, a.start, a.end, a.root)
                 if (reading.missing.isNotEmpty()) missing[endpoint.name] = reading.missing
             }
@@ -153,7 +172,7 @@ class WellnessSync @Inject constructor(
     suspend fun clear() = withContext(Dispatchers.IO) {
         dao.clearRaw()
         dao.clearDays()
-        prefs.edit().remove(KEY_MISSING).remove(KEY_SYNCED).apply()
+        prefs.edit().remove(KEY_MISSING).remove(KEY_SYNCED).remove(KEY_REMAINING).apply()
         _settings.value = load()
     }
 
@@ -170,6 +189,7 @@ class WellnessSync @Inject constructor(
         lastErrorKind = prefs.getString(KEY_ERROR, null),
         lastErrorDetail = prefs.getString(KEY_ERROR_DETAIL, null),
         missing = prefs.getString(KEY_MISSING, null)?.let { runCatching { json.decodeFromString(MissingMap.serializer(), it).byEndpoint }.getOrNull() }.orEmpty(),
+        remaining = prefs.getInt(KEY_REMAINING, 0),
     )
 
     @kotlinx.serialization.Serializable
@@ -183,6 +203,7 @@ class WellnessSync @Inject constructor(
         private const val KEY_ERROR_DETAIL = "last_error_detail"
         private const val KEY_MISSING = "missing"
         private const val KEY_READER = "reader_version"
+        private const val KEY_REMAINING = "remaining"
         /** Raise when [WellnessParser] reads differently, so saved answers are read again. */
         const val READER_VERSION = 1
         private const val PAUSE_MS = 300L

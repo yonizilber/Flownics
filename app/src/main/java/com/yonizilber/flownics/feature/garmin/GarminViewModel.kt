@@ -10,6 +10,7 @@ import com.yonizilber.flownics.data.garmin.GarminException
 import com.yonizilber.flownics.data.garmin.GarminSettings
 import com.yonizilber.flownics.data.garmin.GarminSync
 import com.yonizilber.flownics.data.garmin.WellnessSettings
+import com.yonizilber.flownics.data.garmin.GarminSyncWorker
 import com.yonizilber.flownics.data.garmin.WellnessSync
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -36,7 +37,11 @@ class GarminViewModel @Inject constructor(
     val settings: StateFlow<GarminSettings> = sync.settings
     val wellnessSettings: StateFlow<WellnessSettings> = wellness.settings
 
-    fun setHistoryDays(days: Int) = wellness.setHistoryDays(days)
+    fun setHistoryDays(days: Int) {
+        wellness.setHistoryDays(days)
+        // A longer history is fetched in the background, not only while this screen is open.
+        if (sync.settings.value.hasKey) GarminSyncWorker.continueHistory(context)
+    }
 
     fun clearWellness() {
         viewModelScope.launch { wellness.clear() }
@@ -58,6 +63,7 @@ class GarminViewModel @Inject constructor(
 
     fun syncNow(quiet: Boolean = false) = run {
         val r = sync.sync()
+        if (r.wellness.remaining > 0) GarminSyncWorker.continueHistory(context)
         val text = buildString {
             append(context.resources.getQuantityString(R.plurals.garmin_synced, r.added, r.added))
             if (r.failed.isNotEmpty()) append(" " + context.getString(R.string.garmin_some_failed, r.failed.size))
