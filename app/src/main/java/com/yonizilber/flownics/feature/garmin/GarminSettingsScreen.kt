@@ -148,6 +148,7 @@ fun GarminSettingsScreen(
     }
 }
 
-private val HISTORY_OPTIONS = listOf(30, 90, 180)
+// 730: about since the watch, for building the prediction model from the whole history.
+private val HISTORY_OPTIONS = listOf(30, 90, 180, 730)
 
 private const val KEY_PAGE = "https://connect.garmin.com/app/settings/personalApiToken"
