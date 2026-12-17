@@ -71,6 +71,10 @@ class GarminViewModel @Inject constructor(
             if (r.history.added > 0) append(" " + context.resources.getQuantityString(R.plurals.garmin_history_added, r.history.added, r.history.added))
             if (r.history.failed > 0) append(" " + context.getString(R.string.garmin_some_failed, r.history.failed))
             r.history.errorKind?.let { append(" " + context.getString(R.string.garmin_history_stopped, errorText(context, it, r.history.errorDetail))) }
+            // The button doesn't wait for the older activities: say they're on their way, not "all done".
+            val left = sync.settings.value.historyRemaining
+            if (left > 0) append(" " + context.getString(R.string.garmin_history_remaining, left))
+            else if (r.history.remaining != 0) append(" " + context.getString(R.string.garmin_history_pending))
             if (r.wellness.requests > 0) append(" " + context.getString(R.string.wellness_synced))
             r.wellness.errorKind?.let { append(" " + context.getString(R.string.wellness_sync_stopped, errorText(context, it, r.wellness.errorDetail))) }
         }
