@@ -132,6 +132,28 @@ class WellnessParserTest {
     }
 
     @Test
+    fun theDaySummaryIsReadAsGarminSendsIt() {
+        // The shape of a real answer: steps under movement.steps.value, Body Battery and stress as objects.
+        val real = """
+            {"data": [{"calendarDate": "2025-03-04",
+              "movement": {"steps": {"goal": 3500, "value": 3268, "distanceInMeters": 2557.0}},
+              "stress": {"avgLevel": 24, "maxLevel": 99},
+              "bodyBattery": {"minValue": 5, "maxValue": 71, "chargedValue": 68, "drainedValue": 20}}]}
+        """
+        val date = LocalDate.of(2025, 3, 4)
+        val r = WellnessParser.read(GarminEndpoint.DAILY_SUMMARIES, date, date, json.parseToJsonElement(real))
+        val d = r.days.single()
+        assertEquals(3268, d.steps)
+        assertEquals(24, d.stressAvg)
+        assertEquals(71, d.bodyBatteryHigh)
+        assertEquals(5, d.bodyBatteryLow)
+        assertTrue("steps" !in r.missing)
+        // When the day's curve is there, its own high and low win over the summary's.
+        val days = WellnessParser.build(listOf(answer(GarminEndpoint.DAILY_SUMMARIES, real.replace("2025-03-04", day.toString()), day, day), answer(GarminEndpoint.BODY_BATTERY, battery, day, day.plusDays(1))))
+        assertEquals(82, days.first().bodyBatteryHigh)
+    }
+
+    @Test
     fun aLaterAnswerToTheSameRequestWins() {
         val days = WellnessParser.build(
             listOf(

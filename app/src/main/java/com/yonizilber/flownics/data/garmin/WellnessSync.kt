@@ -205,7 +205,7 @@ class WellnessSync @Inject constructor(
         private const val KEY_READER = "reader_version"
         private const val KEY_REMAINING = "remaining"
         /** Raise when [WellnessParser] reads differently, so saved answers are read again. */
-        const val READER_VERSION = 1
+        const val READER_VERSION = 2
         private const val PAUSE_MS = 300L
 
         fun gzip(bytes: ByteArray): ByteArray = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(bytes) } }.toByteArray()

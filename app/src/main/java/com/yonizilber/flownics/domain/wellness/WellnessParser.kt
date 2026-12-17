@@ -110,13 +110,20 @@ object WellnessParser {
                 GarminEndpoint.STRESS -> WellnessDay(date, stressAvg = f.int("overallStressLevel") ?: f.int("averageStressLevel"))
                 GarminEndpoint.DAILY_SUMMARIES -> {
                     val heart = f.obj("heartRate")?.let { Finder(it, found) }
+                    // As Garmin sends it: movement.steps.value, bodyBattery.{max,min}Value, stress.avgLevel.
+                    val steps = f.obj("movement")?.let { Finder(it, found) }?.obj("steps")?.let { Finder(it, found).int("value") }
+                        ?.also { found += "steps" }
+                    val battery = f.obj("bodyBattery")?.let { Finder(it, found) }
                     WellnessDay(
                         date,
-                        steps = f.int("steps") ?: f.int("totalSteps"),
+                        steps = steps ?: f.int("steps") ?: f.int("totalSteps"),
                         restingHr = heart?.int("restingValue") ?: f.int("restingHeartRate"),
                         minHr = heart?.int("minValue"),
                         maxHr = heart?.int("maxValue"),
-                        stressAvg = f.int("averageStressLevel"),
+                        stressAvg = f.obj("stress")?.let { Finder(it, found) }?.int("avgLevel") ?: f.int("averageStressLevel"),
+                        // The day's high and low, also for old days whose Body Battery curve Garmin no longer gives.
+                        bodyBatteryHigh = battery?.int("maxValue"),
+                        bodyBatteryLow = battery?.int("minValue"),
                     )
                 }
                 GarminEndpoint.SPO2 -> WellnessDay(date, spo2Avg = f.num("averageSpO2"), spo2Lowest = f.int("lowestSpO2"))
