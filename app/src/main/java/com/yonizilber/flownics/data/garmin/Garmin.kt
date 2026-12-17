@@ -7,6 +7,7 @@ import com.yonizilber.flownics.domain.fit.FitActivity
 import com.yonizilber.flownics.domain.fit.FitException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,13 +49,35 @@ data class GarminSettings(
     /** The failing [GarminException]'s class name (shown in words by the app), and its detail. */
     val lastError: String? = null,
     val lastErrorDetail: String? = null,
+    /** Activities of the history still to download: 0 when complete, -1 when not yet listed. */
+    val historyRemaining: Int = 0,
+    /** The oldest day whose activities are all in (null before the history was fetched). */
+    val historyFrom: LocalDate? = null,
 )
 
 /** What one import added: the activity's id, and whether it was there already. */
 data class ImportOutcome(val activityId: Long, val alreadyThere: Boolean)
 
-/** [wellness] is how the all-day data went: days updated, or why it stopped. */
-data class SyncOutcome(val added: Int, val alreadyThere: Int, val failed: List<String>, val wellness: WellnessOutcome)
+/** [wellness] is how the all-day data went: days updated, or why it stopped; [history], the older activities. */
+data class SyncOutcome(
+    val added: Int,
+    val alreadyThere: Int,
+    val failed: List<String>,
+    val wellness: WellnessOutcome,
+    val history: HistoryOutcome = HistoryOutcome(0),
+)
+
+/**
+ * The activities further back than the regular sync goes (as far as the history setting): how many
+ * came in, how many are left (-1: the list itself couldn't be had), and what stopped it, if anything.
+ */
+data class HistoryOutcome(
+    val added: Int,
+    val remaining: Int = 0,
+    val failed: Int = 0,
+    val errorKind: String? = null,
+    val errorDetail: String? = null,
+)
 
 /**
  * Turns a watch recording (a .fit file, or the .zip Garmin wraps it in) into an activity in the
@@ -68,7 +91,8 @@ class FitImporter @Inject constructor(
     private val linker: RecordingLinker,
     private val structures: com.yonizilber.flownics.data.run.RunStructures,
 ) {
-    suspend fun import(bytes: ByteArray): ImportOutcome = withContext(Dispatchers.IO) {
+    /** [link] false when many come at once (the history): then [linkAll] once at the end. */
+    suspend fun import(bytes: ByteArray, link: Boolean = true): ImportOutcome = withContext(Dispatchers.IO) {
         val fit = unwrap(bytes)
         val result = try {
             FitActivity.read(fit)
@@ -79,11 +103,13 @@ class FitImporter @Inject constructor(
         val id = activities.save(result.activity)
         File(context.filesDir, FIT_DIR).apply { mkdirs() }.resolve("$id.fit").writeBytes(fit)
         // Recorded during a workout in the app? Then it joins that workout.
-        linker.link()
+        if (link) linker.link()
         // A run's structure is made once, now, for the coach and the activity screen.
         activities.get(id)?.let { structures.get(it) }
         ImportOutcome(id, alreadyThere = false)
     }
+
+    suspend fun linkAll() = linker.link()
 
     /** The .fit inside a Garmin .zip, or the bytes themselves. */
     private fun unwrap(bytes: ByteArray): ByteArray {
@@ -165,7 +191,7 @@ class GarminSync @Inject constructor(
      * missed; the first time, the last [FIRST_DAYS] days). Activities already imported are
      * skipped by their Garmin id without downloading them again.
      */
-    suspend fun sync(): SyncOutcome = mutex.withLock {
+    suspend fun sync(withHistory: Boolean = true): SyncOutcome = mutex.withLock {
         withContext(Dispatchers.IO) {
             try {
                 val key = storedKey() ?: throw GarminException.NoKey()
@@ -196,13 +222,65 @@ class GarminSync @Inject constructor(
                 _settings.value = load()
                 // Then sleep, HRV and the rest of the day: its own failure never undoes the activities.
                 val days = wellness.sync(bearer)
-                SyncOutcome(added, already, failed, days)
+                // Last, the older activities, a part each time: it never undoes what came before.
+                SyncOutcome(added, already, failed, days, if (withHistory) history(bearer) else HistoryOutcome(0, remaining = if (historyComplete()) 0 else -1))
             } catch (e: GarminException) {
                 prefs.edit().putString(KEY_ERROR, e.javaClass.simpleName).putString(KEY_ERROR_DETAIL, e.message).apply()
                 _settings.value = load()
                 throw e
             }
         }
+    }
+
+    /**
+     * Every activity (all kinds) back to the history setting's first day, newest first, skipping
+     * those already in. The oldest day fully covered is kept, so once done only new days are listed.
+     * Never throws: a failure stops it where it is, and the next sync goes on from there.
+     */
+    private suspend fun history(bearer: String): HistoryOutcome {
+        val today = LocalDate.now()
+        val target = today.minusDays(wellness.settings.value.historyDays.toLong() - 1)
+        // Unknown before the first run: list everything (what's already in is skipped by its id, not downloaded).
+        val covered = prefs.getString(KEY_HISTORY_FROM, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today
+        if (!target.isBefore(covered)) return HistoryOutcome(0)
+        val done = prefs.getStringSet(KEY_DONE_IDS, emptySet()).orEmpty().toMutableSet()
+        var ids: List<String>? = null
+        var attempted = 0
+        var added = 0
+        var failed = 0
+        try {
+            val fresh = activityIds(bearer, target, covered.plusDays(1)).filter { it !in done }
+            ids = fresh
+            fresh.forEach { id ->
+                try {
+                    if (!importer.import(download(bearer, id), link = false).alreadyThere) added++
+                } catch (e: GarminException.BadFile) {
+                    // Remembered all the same: a file that can't be read won't read next time either.
+                    failed++
+                }
+                done += id
+                attempted++
+                prefs.edit().putStringSet(KEY_DONE_IDS, done).putInt(KEY_HISTORY_LEFT, fresh.size - attempted).apply()
+                delay(PAUSE_MS)
+            }
+            prefs.edit().putString(KEY_HISTORY_FROM, target.toString()).putInt(KEY_HISTORY_LEFT, 0).remove(KEY_HISTORY_ERROR).remove(KEY_HISTORY_ERROR_DETAIL).apply()
+            return HistoryOutcome(added, 0, failed)
+        } catch (e: GarminException) {
+            val left = ids?.let { it.size - attempted } ?: -1
+            val detail = e.cause?.let { "${e.message} (${it.javaClass.simpleName}${it.message?.let { m -> ": $m" }.orEmpty()})" } ?: e.message
+            prefs.edit().putInt(KEY_HISTORY_LEFT, left).putString(KEY_HISTORY_ERROR, e.javaClass.simpleName).putString(KEY_HISTORY_ERROR_DETAIL, detail).apply()
+            return HistoryOutcome(added, left, failed, e.javaClass.simpleName, detail)
+        } finally {
+            if (added > 0) importer.linkAll()
+            _settings.value = load()
+        }
+    }
+
+    /** Whether every activity back to the history setting's first day is in. */
+    fun historyComplete(): Boolean {
+        val target = LocalDate.now().minusDays(wellness.settings.value.historyDays.toLong() - 1)
+        val covered = _settings.value.historyFrom ?: return false
+        return !target.isBefore(covered)
     }
 
     private fun storedKey(): String? = prefs.getString(KEY_KEY, null)?.let { runCatching { cipher.decrypt(it) }.getOrNull() }
@@ -248,6 +326,8 @@ class GarminSync @Inject constructor(
         lastSyncAtMillis = prefs.getLong(KEY_SYNCED, -1).takeIf { it > 0 },
         lastError = prefs.getString(KEY_ERROR, null),
         lastErrorDetail = prefs.getString(KEY_ERROR_DETAIL, null),
+        historyRemaining = prefs.getInt(KEY_HISTORY_LEFT, 0),
+        historyFrom = prefs.getString(KEY_HISTORY_FROM, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     )
 
     companion object {
@@ -257,6 +337,11 @@ class GarminSync @Inject constructor(
         private const val KEY_ERROR_DETAIL = "last_error_detail"
         private const val KEY_ERROR = "last_error"
         private const val KEY_DONE_IDS = "imported_ids"
+        private const val KEY_HISTORY_FROM = "history_from"
+        private const val KEY_HISTORY_LEFT = "history_left"
+        private const val KEY_HISTORY_ERROR = "history_error"
+        private const val KEY_HISTORY_ERROR_DETAIL = "history_error_detail"
+        private const val PAUSE_MS = 300L
         const val BASE = GarminClient.BASE
         private const val SEARCH_PATH = "/activitylist-service/activities/search/activities"
         private const val DOWNLOAD_PATH = "/download-service/files/activity/"

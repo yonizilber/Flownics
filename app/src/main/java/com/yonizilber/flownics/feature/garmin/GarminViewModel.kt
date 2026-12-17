@@ -62,15 +62,19 @@ class GarminViewModel @Inject constructor(
     }
 
     fun syncNow(quiet: Boolean = false) = run {
-        val r = sync.sync()
-        if (r.wellness.remaining > 0) GarminSyncWorker.continueHistory(context)
+        // The older activities (maybe hundreds of files) go on in the background, not on this screen.
+        val r = sync.sync(withHistory = false)
+        if (r.wellness.remaining > 0 || r.history.remaining != 0) GarminSyncWorker.continueHistory(context)
         val text = buildString {
             append(context.resources.getQuantityString(R.plurals.garmin_synced, r.added, r.added))
             if (r.failed.isNotEmpty()) append(" " + context.getString(R.string.garmin_some_failed, r.failed.size))
+            if (r.history.added > 0) append(" " + context.resources.getQuantityString(R.plurals.garmin_history_added, r.history.added, r.history.added))
+            if (r.history.failed > 0) append(" " + context.getString(R.string.garmin_some_failed, r.history.failed))
+            r.history.errorKind?.let { append(" " + context.getString(R.string.garmin_history_stopped, errorText(context, it, r.history.errorDetail))) }
             if (r.wellness.requests > 0) append(" " + context.getString(R.string.wellness_synced))
             r.wellness.errorKind?.let { append(" " + context.getString(R.string.wellness_sync_stopped, errorText(context, it, r.wellness.errorDetail))) }
         }
-        val problem = r.failed.isNotEmpty() || r.wellness.errorKind != null
+        val problem = r.failed.isNotEmpty() || r.wellness.errorKind != null || r.history.errorKind != null
         if (quiet && r.added == 0 && !problem) null else GarminMessage(text, problem)
     }
 

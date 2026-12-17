@@ -96,4 +96,12 @@
     <string name="run_repeats_title">%1$d repeats, rep by rep</string>
     <string name="run_pace_chart_description">Pace with %1$d segments, from %2$s to %3$s per km</string>
     <string name="run_heart_chart_description">Heart rate from %1$d to %2$d</string>
+    <plurals name="garmin_history_added">
+        <item quantity="one">%1$d older activity added.</item>
+        <item quantity="other">%1$d older activities added.</item>
+    </plurals>
+    <string name="garmin_history_stopped">The older activities stopped: %1$s It goes on from there next time.</string>
+    <string name="garmin_history_remaining">%1$d older activities left to download: going on in the background when there\'s a network.</string>
+    <string name="garmin_history_pending">The older activities are next: going on in the background when there\'s a network.</string>
+    <string name="garmin_history_done">Activities in since %1$s.</string>
 </resources>

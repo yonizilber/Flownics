@@ -97,4 +97,13 @@
     <string name="run_repeats_title">%1$d חזרות, אחת אחת</string>
     <string name="run_pace_chart_description">קצב עם %1$d מקטעים, מ-%2$s עד %3$s לק״מ</string>
     <string name="run_heart_chart_description">דופק מ-%1$d עד %2$d</string>
+    <plurals name="garmin_history_added">
+        <item quantity="one">נוספה פעילות אחת מההיסטוריה.</item>
+        <item quantity="two">נוספו %1$d פעילויות מההיסטוריה.</item>
+        <item quantity="other">נוספו %1$d פעילויות מההיסטוריה.</item>
+    </plurals>
+    <string name="garmin_history_stopped">הפעילויות הישנות נעצרו: %1$s בפעם הבאה ימשיך משם.</string>
+    <string name="garmin_history_remaining">נותרו %1$d פעילויות ישנות להורדה: ממשיך ברקע כשיש רשת.</string>
+    <string name="garmin_history_pending">הפעילויות הישנות בתור: ממשיך ברקע כשיש רשת.</string>
+    <string name="garmin_history_done">הפעילויות נמצאות כאן מאז %1$s.</string>
 </resources>

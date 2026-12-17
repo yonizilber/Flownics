@@ -113,6 +113,13 @@ fun GarminSettingsScreen(
                 }
                 Text(stringResource(R.string.wellness_history_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (wellness.remaining > 0) Text(stringResource(R.string.wellness_remaining, wellness.remaining), style = MaterialTheme.typography.bodyMedium)
+                when {
+                    settings.historyRemaining > 0 -> Text(stringResource(R.string.garmin_history_remaining, settings.historyRemaining), style = MaterialTheme.typography.bodyMedium)
+                    settings.historyRemaining < 0 -> Text(stringResource(R.string.garmin_history_pending), style = MaterialTheme.typography.bodyMedium)
+                    else -> settings.historyFrom?.let { from ->
+                        Text(stringResource(R.string.garmin_history_done, dates.date(from.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 wellness.lastErrorKind?.let { Text(stringResource(R.string.wellness_sync_stopped, GarminViewModel.errorText(context, it, wellness.lastErrorDetail)), color = MaterialTheme.colorScheme.error) }
                 if (wellness.missing.isNotEmpty()) {
                     Text(

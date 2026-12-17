@@ -22,7 +22,8 @@ import java.util.concurrent.TimeUnit
  * the journal (and joins its workout or plan) without opening the app. Android decides the exact
  * time; it may wait longer to save battery. A failure is kept and shown in the Garmin settings.
  *
- * The same work also carries a long history (say 730 days, ~2,200 requests) to the end: while
+ * The same work also carries a long history (say 730 days: ~2,200 all-day requests and every
+ * activity) to the end: while
  * requests are left, or the network dropped, it asks Android to run it again shortly, and each
  * run goes on from the last saved answer. So it doesn't depend on the screen staying open.
  */
@@ -39,7 +40,7 @@ class GarminSyncWorker(context: Context, params: WorkerParameters) : CoroutineWo
         if (!sync.settings.value.hasKey) return Result.success()
         return try {
             val outcome = sync.sync()
-            if (outcome.wellness.remaining > 0) Result.retry() else Result.success()
+            if (outcome.wellness.remaining > 0 || outcome.history.remaining != 0) Result.retry() else Result.success()
         } catch (e: GarminException.Network) {
             Result.retry()
         } catch (e: GarminException) {
