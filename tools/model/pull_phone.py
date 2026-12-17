@@ -46,11 +46,15 @@ def main():
     raw_dir = phone / "garmin_raw"
     con = sqlite3.connect(db_dir / "flownics.db")
     count = 0
-    for endpoint, start, end, blob in con.execute("SELECT endpoint, startDate, endDate, gzip FROM garmin_raw"):
+    index = ["endpoint,startDate,endDate,fetchedAtMillis"]
+    for endpoint, start, end, fetched, blob in con.execute("SELECT endpoint, startDate, endDate, fetchedAtMillis, gzip FROM garmin_raw"):
         target = raw_dir / endpoint / f"{start}_{end}.json"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(gzip.decompress(blob))
+        index.append(f"{endpoint},{start},{end},{fetched}")
         count += 1
+    # When each answer came: the app lets a later answer to the same request win, and so does the export.
+    (raw_dir / "index.csv").write_text("\n".join(index) + "\n")
     print(f"FIT files: {sum(n.endswith('.fit') for n in names)}; raw Garmin answers: {count} -> {phone}")
 
 
