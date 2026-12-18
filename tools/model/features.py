@@ -11,6 +11,8 @@ Reads <data>/dataset/ (made by the app's own code: DatasetExport), adds weather,
                         steps the day before, Body Battery at wake (Garmin gives it since Aug 2026)
   training load:        Edwards TRIMP (the app's zones) in the last 24 h / 48 h / 7 d / 28 d, all
                         kinds of activity, the 7-d against the 28-d, hours since the last activity
+  recent form:          heart rate per unit of grade-adjusted speed in the runs of the 21 days before
+                        (from the 5th minute on; the inverse of the "efficiency factor"), and how many
   the conditions:       time of day; temperature, dew point, humidity, feels-like, wind, rain, sun
                         at the hour of the run (Open-Meteo, ERA5 archive; the start rounded to 0.1°,
                         about 10 km — only that and the date leave this computer)
@@ -81,6 +83,10 @@ def main():
 
     acts["start"] = pd.to_datetime(acts["startMillis"], unit="ms", utc=True)
     runs = acts[acts["type"] == "RUN"].copy()
+    # Each run's heart rate per m/s of grade-adjusted speed (5th minute on): its own, used only by later runs.
+    steady = bins[(bins["t"] >= 300) & bins["hr"].notna() & (bins["gap"] > 1.5)]
+    per_run_ef = steady.groupby("externalId").apply(lambda g: g["hr"].mean() / g["gap"].mean() if len(g) >= 60 else np.nan)
+    runs["hr_per_speed"] = runs["externalId"].map(per_run_ef)
     rows = []
     problems = []
     for _, r in runs.iterrows():
@@ -99,11 +105,19 @@ def main():
             out = np.zeros(len(g))
             acc = g[0]
             for i, (x, d) in enumerate(zip(g, dt.to_numpy())):
-                a = 1 - np.exp(-d / tau)
+                # A pause is rest: the effort decays toward 0 over its length, then the new step counts.
+                if d > 5:
+                    acc *= np.exp(-(d - 5) / tau)
+                a = 1 - np.exp(-5 / tau)
                 acc = acc + a * (x - acc)
                 out[i] = acc
             b[f"gap_ewm{tau}"] = out
         b["paused_before"] = (dt > 5).astype(int)
+        # How long the last pause was, and how long ago it ended (heart rate falls in a pause and climbs back after).
+        pause_len = dt.where(dt > 5, 0) - 5 * (dt > 5)
+        last_end = b["t"].where(dt > 5).ffill()
+        b["last_pause_s"] = pause_len.where(dt > 5).ffill().fillna(0)
+        b["since_pause_s"] = (b["t"] - last_end).fillna(b["t"]).clip(upper=1800)
         b["elapsed_min"] = b["t"] / 60
         b["moving_min"] = (dt.where(dt <= 5, 5)).cumsum() / 60
         b["dist_km"] = (b["speed"].fillna(0) * dt.where(dt <= 5, 5)).cumsum() / 1000
@@ -141,6 +155,9 @@ def main():
         ctx["acwr"] = ctx["load_7d"] / (ctx["load_28d"] / 4) if ctx["load_28d"] > 0 else np.nan
         ctx["hours_since_last"] = ago_h.min() if len(ago_h) else np.nan
         ctx["history_days"] = (start - acts["start"].min()).days
+        recent = runs[(runs["start"] < start) & (runs["start"] >= start - pd.Timedelta(days=21))]["hr_per_speed"].dropna()
+        ctx["form_hr_per_speed"] = recent.median() if len(recent) else np.nan
+        ctx["form_runs"] = len(recent)
 
         # Weather at the start, at the hour.
         pos = start_position(args.data / r["file"]) if "!" not in r["file"] else None
