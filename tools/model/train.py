@@ -294,6 +294,25 @@ def main():
 <h2>The offset layer's inputs</h2>{table(effects)}
 </body></html>"""
     (out / "model.html").write_text(page, encoding="utf-8")
+
+    # Everything the readable report (report.py) shows, as data.
+    hp_all = pd.concat(hold_rows)
+    m3h = hp_all[hp_all["model"] == "M3 pace + day, trees"].sort_values("mae")
+    examples = []
+    for run in [m3h.iloc[len(m3h) // 2]["run"], m3h.iloc[len(m3h) // 5]["run"]]:
+        g = hold[hold["run"] == run]
+        examples.append({"date": str(pd.Timestamp(g["date"].iloc[0]).date()), "t": (g["t"] / 60).round(2).tolist(), "hr": g["hr"].round(0).tolist(),
+                         "pace_only": np.round(fitted["M2 pace, trees"].predict(g), 1).tolist(), "chosen": np.round(fitted["M3 pace + day, trees"].predict(g), 1).tolist(),
+                         "gap": g["gap"].round(2).tolist(), "mae_chosen": float(m3h.set_index("run").loc[run, "mae"])})
+    import json as _json
+    (out / "model_results.json").write_text(_json.dumps({
+        "runs": len(order), "steps": len(df), "dev_runs": len(dev_runs), "hold_runs": len(hold_runs),
+        "dev_from": str(pd.Timestamp(dev["date"].min()).date()), "dev_to": str(pd.Timestamp(dev["date"].max()).date()),
+        "hold_from": str(pd.Timestamp(hold["date"].min()).date()), "hold_to": str(pd.Timestamp(hold["date"].max()).date()),
+        "chosen": chosen, "cv": cv_table.to_dict("records"), "walk_forward": wf_table.to_dict("records"), "hold": hold_table.to_dict("records"),
+        "hold_per_run": hp_all.assign(run=hp_all["run"].astype(str)).to_dict("records"),
+        "ablation": abl_table.to_dict("records"), "effects": effects.to_dict("records"), "examples": examples,
+    }, default=float), encoding="utf-8")
     pd.set_option("display.width", 200)
     for t, x in [("CV", cv_table), ("WALK-FORWARD", wf_table), ("HOLD-OUT", hold_table), ("ABLATION", abl_table), ("EFFECTS", effects)]:
         print("==", t)
