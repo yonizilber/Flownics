@@ -166,10 +166,23 @@ a{color:var(--s1)}
 <p>על הריצות שנשמרו בצד, מהדקה השנייה ואילך, הטעות יורדת מ-<b>__CAL_HB__</b> ל-<b>__CAL_HL__</b> פעימות. כך האפליקציה תדע תוך דקה-שתיים שהיום אתה "גבוה ב-7", ומשם תוכל להראות אם המאמץ סוטה מהמצופה (סחיפה, חום, עייפות).</p>
 </div>
 
+<h2>שלושה ניסיונות שיפור</h2>
+<div class="card">
+<p>כל הניסיונות נבדקו רק על 80% הראשונות. הריצות שנשמרו בצד לא נפתחו.</p>
+<ul class="points">
+<li><b>נעילת חיישן היד על קצב הצעדים: קיימת, אבל קטנה. ניקוי לא עוזר.</b> קצב הצעדים שלך יציב (כ-__CAD__ צעדים לדקה) ונמצא בדיוק בטווח הדופק שלך. הדופק "נתקע" על קצב הצעדים של אותה ריצה קצת יותר מאשר על קצב צעדים של ריצה אחרת (יחס __LK_OWN__, מול __LK_LO__ עד __LK_HI__ ב-20 החלפות). יש כאן עדות לנעילה, אבל מדובר בכאחוז מהזמן. דקות "דבוקות" הן __LK_SHARE__% מהזמן, ורובן צירוף מקרים. אימון בלעדיהן: __LK_D__ פעימות (טווח __LK_DLO__ עד __LK_DHI__), כלומר בלי שינוי. גם הריצות עם רצפים כאלה הן לא אלה עם ההיסט הגדול.</li>
+<li><b>תגובת דופק פיזיולוגית: לא שיפרה.</b> נוסף קצב שמגיב מהר בהאצה ולאט בהאטה, ו"חום × זמן" לסחיפה. התוצאות: __KIN_D__ פעימות (טווח __KIN_LO__ עד __KIN_HI__), חום __HEAT_D__, ושניהם יחד __BOTH_D__ (טווח __BOTH_LO__ עד __BOTH_HI__, כלומר <b>גרוע</b> יותר: התאמת-יתר). ממוצעי הקצב הקיימים כבר תופסים את זה.</li>
+<li><b>מסנן קלמן: שיפור גדול.</b> במקום ממוצע מצטבר אחד, המסנן מחזיק שני חלקים: רמה של היום שזזה לאט, וסטייה רגעית שדועכת. הוא מתעדכן כל 5 שניות. ההגדרות נבחרו על המחצית המוקדמת של 80% הראשונות, והציון נמדד על המחצית המאוחרת (__KAL_N__ ריצות). בחיזוי דקה קדימה הטעות יורדת מ-__K1_CM__ ל-<b>__K1_K__</b> פעימות. בחיזוי 5 דקות קדימה: מ-__K5_CM__ ל-<b>__K5_K__</b>. שינוי ההגדרות כמעט לא משנה את התוצאה, כך שהיא יציבה.</li>
+</ul>
+<p><b>הסתייגות חשובה:</b> הכיול והמסנן <b>חוזים</b> את הדופק בהמשך הריצה (שימושי לקצב: "אם תמשיך ככה, תגיע ל-158 בעוד 5 דקות"). הם לא <b>מסבירים</b> אותו: ככל שהמסנן עוקב מקרוב, "הצפוי" מתקרב לנמדד. לכן אחרי ריצה, ההשוואה "מעל או מתחת לצפוי" נעשית מול המודל שלפני הריצה. גם טווחי ה-80% של המסנן רחבים מדי (הם מכילים __COV1__% מהמדידות בדקה קדימה), וצריך לכייל אותם לפני שמציגים אותם.</p>
+</div>
+<figure class="card"><div class="chart" id="c_kal"></div>
+<figcaption>טעות ממוצעת (פעימות) בחיזוי הדופק דקה ו-5 דקות קדימה, מהדקה השנייה של הריצה, על __KAL_N__ ריצות שלא שימשו לבחירת ההגדרות. "בלי כיול" = המודל שלפני הריצה. "ממוצע מצטבר" = הכיול הקיים. קצר יותר = טוב יותר. ריחוף מראה טווח 95% של ההבדל מהכיול הקיים.</figcaption></figure>
+
 <h2>מה המחקר עושה, ואיך להשתפר</h2>
 <div class="research">
-<div class="card"><h3>מודלים פיזיולוגיים של תגובת הדופק <span class="tag">משתמשים ברעיון</span></h3>
-<p>משוואות דיפרנציאליות שבהן הדופק נע לעבר רמה שתלויה בעצימות, עם קבוע זמן של כדקה. אצלנו זה בקירוב: ממוצעי קצב על חלונות של 15 שניות עד 5 דקות. <b>שיפור אפשרי:</b> שכבה פיזיולוגית אמיתית עם קבוע זמן שנלמד, שתתפוס טוב יותר מעברים (אינטרוולים, עליות).</p>
+<div class="card"><h3>מודלים פיזיולוגיים של תגובת הדופק <span class="tag">נבדק אצלך: לא הוסיף</span></h3>
+<p>משוואות דיפרנציאליות שבהן הדופק נע לעבר רמה שתלויה בעצימות, עם קבוע זמן של כדקה. אצלנו זה בקירוב: ממוצעי קצב על חלונות של 15 שניות עד 5 דקות. תגובה שונה בהאצה ובהאטה, וסחיפה בחום, לא הוסיפו על זה (ראה "שלושה ניסיונות שיפור").</p>
 <p class="src"><a href="https://www.atlantis-press.com/article/1625.pdf">Stirling et al. 2008</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4395265">Zakynthinaki 2015</a></p></div>
 <div class="card"><h3>שילוב פיזיולוגיה עם למידת מכונה, מותאם אישית <span class="tag">הכיוון המוביל</span></h3>
 <p>Apple אימנו מודל משוואות דופק עם רשת שלומדת "ייצוג כושר" אישי מהאימונים האחרונים: 270,707 אימונים של 7,465 משתמשים. המודל כולל גם מזג אוויר, וחום יכול להעלות את הדופק בעד כ-10%. אצלנו יש אדם אחד, אז ה"ייצוג האישי" הוא הכושר האחרון וההיסט היומי. זה המבנה שכדאי להתקרב אליו.</p>
@@ -190,9 +203,10 @@ a{color:var(--s1)}
 
 <h2>הצעדים הבאים</h2>
 <div class="card"><ol class="next">
-<li><b>להכניס לאפליקציה:</b> המודל כקובץ, החישובים בקוד של האפליקציה, והכיול תוך כדי ריצה.</li>
+<li><b>להכניס לאפליקציה:</b> המודל כקובץ, החישובים בקוד של האפליקציה, ומסנן הקלמן תוך כדי ריצה (עם טווחים מכוילים).</li>
 <li><b>חיזוי זמני מרוץ:</b> מודל כושר-עייפות יחד עם הקצב שאתה מחזיק בכל רמת דופק, נבדק מול המרוצים שלך.</li>
-<li><b>שכבה פיזיולוגית</b> (קבוע זמן נלמד) במקום ממוצעי חלונות, ובדיקה אם היא משפרת מעברים.</li>
+<li><b>רצועת חזה לכמה ריצות</b> (אם תנסה): תגיד כמה מההיסט היומי הוא החיישן.</li>
+<li><b>בדיקה הוגנת על ריצות חדשות:</b> המודל מוקפא, וכל ריצה מעכשיו היא בדיקה שהוא לא ראה.</li>
 <li><b>אחרי ריצה באפליקציה:</b> "הדופק היה X מעל או מתחת לצפוי, בעיקר בגלל חום / HRV / עומס".</li>
 </ol></div>
 
@@ -300,6 +314,17 @@ const fmt=(v,d=1)=>(v>0?'+':'')+v.toFixed(d);
  const best=Math.min(...rows.map(r=>r.v)); rows.forEach((r,i)=>{ const y=i*rowH+6; txt(s,L-10,y+19,r.n,{'text-anchor':'end',class:'ink','font-size':13});
   el('rect',{x:L,y,width:x(r.v)-L,height:24,rx:4,fill:r.v===best?css('--s1'):css('--s1soft')},s); txt(s,x(r.v)+6,y+17,r.v.toFixed(1),{class:'ink','font-weight':r.v===best?700:400});
   const hit=el('rect',{x:0,y:y-4,width:W,height:rowH-4,fill:'transparent'},s); hit.addEventListener('mousemove',e=>showTip(e,`<b>${r.n}</b><br>טעות ממוצעת ${r.v.toFixed(2)} פעימות על ${S[r.k].runs} ריצות`)); hit.addEventListener('mouseleave',hideTip); }); })();
+
+// --- Kalman against the shrunk mean, by horizon ---
+(function(){ const H0={'1 min':'דקה קדימה','5 min':'5 דקות קדימה'}; const rows=[]; D.kalman.filter(r=>r['from minute']===2&&H0[r.horizon]).forEach(r=>{
+  [['no calibration','בלי כיול'],['shrunk mean','ממוצע מצטבר (הקיים)'],['Kalman','מסנן קלמן']].forEach(([k,n],j)=>rows.push({g:H0[r.horizon],n,v:r[k],best:k==='Kalman',r,first:j===0})); });
+ const W=860,rowH=34,gapH=26,L=300,R=70; const H=rows.length*rowH+2*gapH+30; const s=svgIn('c_kal',W,H); const max=Math.ceil(Math.max(...rows.map(r=>r.v))+1); const x=v=>L+(W-L-R)*v/max;
+ ticks(0,max,6).forEach(t=>{ el('line',{x1:x(t),x2:x(t),y1:0,y2:H-24,stroke:css('--grid')},s); txt(s,x(t),H-6,t,{'text-anchor':'middle'}); });
+ let y=0; rows.forEach(r=>{ if(r.first){ y+=gapH; txt(s,W-R,y-8,r.g,{'text-anchor':'start',direction:'rtl',class:'ink','font-weight':700,'font-size':14}); }
+  txt(s,L-10,y+17,r.n,{'text-anchor':'end',class:'ink','font-size':13});
+  el('rect',{x:L,y,width:x(r.v)-L,height:22,rx:4,fill:r.best?css('--s1'):css('--s1soft')},s); txt(s,x(r.v)+6,y+16,r.v.toFixed(1),{class:'ink','font-weight':r.best?700:400});
+  const hit=el('rect',{x:0,y:y-4,width:W,height:rowH-2,fill:'transparent'},s); const yy=y;
+  hit.addEventListener('mousemove',e=>showTip(e,`<b>${r.g} · ${r.n}</b><br>טעות ממוצעת ${r.v.toFixed(2)} פעימות`+(r.best?`<br>מול הממוצע המצטבר: ${fmt(r.r.diff,2)} (95%: ${fmt(r.r.lo,2)} עד ${fmt(r.r.hi,2)})`:''))); hit.addEventListener('mouseleave',hideTip); y+=rowH; }); })();
 </script></body></html>"""
 
 
@@ -317,6 +342,10 @@ def main():
     feats = pd.read_parquet(args.data / "dataset" / "features.parquet", columns=["run", "since_prev_end_min"]).drop_duplicates("run")
     prev_n = int((feats["since_prev_end_min"] < 30).sum())
     ab = pd.read_csv(args.data / "reports" / "ablation_banister_prev.csv").set_index("variant")
+    imp = json.loads((args.data / "reports" / "improve.json").read_text())
+    lk, kin = imp["lock"], {r["variant"]: r for r in imp["kinetics"]}
+    kal = {(r["horizon"], r["from minute"]): r for r in imp["kalman"]}
+    pm = lambda v: f"{v:+.2f}".replace("-0.00", "0.00").replace("+0.00", "0.00")
 
     eff = []
     for r in R["effects"]:
@@ -334,7 +363,7 @@ def main():
     data = {
         "dev_runs": R["dev_runs"], "hold_runs": R["hold_runs"], "dev_from": R["dev_from"], "dev_to": R["dev_to"], "chosen": R["chosen"],
         "names": NAMES, "hold": R["hold"], "examples": R["examples"], "effects": eff, "cal_k": k,
-        "banister": {"full": ban["full"], "scores": ban["scores"]},
+        "banister": {"full": ban["full"], "scores": ban["scores"]}, "kalman": imp["kalman"],
         "offsets": [{"date": str(pd.Timestamp(r.date).date()), "offset": r.offset, "first10": None if pd.isna(r.offset_first10) else r.offset_first10,
                      "after10": None if pd.isna(r.offset_after10) else r.offset_after10} for r in off.itertuples()],
     }
@@ -361,6 +390,12 @@ def main():
         "__AB_B__": f"{ab.loc['M3 without Banister', 'vs all']:.2f}", "__AB_B_LO__": f"{ab.loc['M3 without Banister', 'lo']:.2f}",
         "__AB_B_HI__": f"{ab.loc['M3 without Banister', 'hi']:.2f}", "__AB_P__": f"{ab.loc['M3 without previous activity', 'vs all']:+.2f}".replace('-0.00', '0.00').replace('+0.00', '0.00'),
         "__N0_S__": str(int(R["calibration_n0"]) * 5), "__PREV_N__": str(prev_n),
+        "__CAD__": f"{lk['cadence_median']:.0f}", "__LK_OWN__": f"{lk['ratio_own']:.2f}", "__LK_LO__": f"{lk['ratio_perm_lo']:.2f}", "__LK_HI__": f"{lk['ratio_perm_hi']:.2f}",
+        "__LK_SHARE__": f"{100 * lk['glued_share']:.1f}", "__LK_D__": pm(lk["diff"]), "__LK_DLO__": pm(lk["lo"]), "__LK_DHI__": pm(lk["hi"]),
+        "__KIN_D__": pm(kin["on/off kinetics"]["diff"]), "__KIN_LO__": pm(kin["on/off kinetics"]["lo"]), "__KIN_HI__": pm(kin["on/off kinetics"]["hi"]),
+        "__HEAT_D__": pm(kin["heat × time"]["diff"]), "__BOTH_D__": pm(kin["both"]["diff"]), "__BOTH_LO__": pm(kin["both"]["lo"]), "__BOTH_HI__": pm(kin["both"]["hi"]),
+        "__KAL_N__": str(imp["kalman_runs"]["test"]), "__K1_CM__": f"{kal[('1 min', 2)]['shrunk mean']:.1f}", "__K1_K__": f"{kal[('1 min', 2)]['Kalman']:.1f}",
+        "__K5_CM__": f"{kal[('5 min', 2)]['shrunk mean']:.1f}", "__K5_K__": f"{kal[('5 min', 2)]['Kalman']:.1f}", "__COV1__": f"{100 * kal[('1 min', 2)]['cover80']:.0f}",
         "__TAU1__": str(int(ban["full"]["tau1"])), "__TAU2__": str(int(ban["full"]["tau2"])),
         "__B_BAN__": f"{ban['scores']['banister']['mae']:.1f}", "__B_MED__": f"{ban['scores']['median_21d']['mae']:.1f}", "__B_N__": str(ban["scores"]["banister"]["runs"]), "__DATA__": json.dumps(data, ensure_ascii=False).replace("</", "<\\/"),
     }

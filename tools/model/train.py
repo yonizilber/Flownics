@@ -181,16 +181,17 @@ def table(df, fmt="{:.2f}"):
     return f"<table><tr>{head}</tr>{body}</table>"
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--data", type=Path, default=Path.home() / "flownics-data")
-    args = ap.parse_args()
-    df = pd.read_parquet(args.data / "dataset" / "features.parquet")
+def load(data: Path, add=None):
+    """The step table and the split by date. add(df), if given, adds columns while every step of each run
+    is still there (before the first minute and the steps without heart rate are dropped)."""
+    df = pd.read_parquet(data / "dataset" / "features.parquet")
     df["outdoor"] = df["temperature_2m"].notna().astype(int)
     # Banister's prediction of the run's level, made walk-forward from earlier runs only (banister.py).
-    bp = args.data / "dataset" / "banister_pace_resid.parquet"
+    bp = data / "dataset" / "banister_pace_resid.parquet"
     if bp.exists():
         df["banister_pred"] = df["run"].map(pd.read_parquet(bp).set_index("run")["banister"])
+    if add is not None:
+        df = add(df)
     df = df[df["hr"].notna() & df["gap"].notna() & (df["t"] >= 60)].reset_index(drop=True)
     order = df.sort_values("start").drop_duplicates("run")["run"].tolist()
     # Runs too short to tell anything (under 5 minutes of steps) are left out, and said so.
@@ -199,7 +200,14 @@ def main():
     order = [r for r in order if r not in short]
     df = df[df["run"].isin(order)].reset_index(drop=True)
     cut = int(len(order) * (1 - HOLDOUT))
-    dev_runs, hold_runs = order[:cut], order[cut:]
+    return df, order, short, order[:cut], order[cut:]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", type=Path, default=Path.home() / "flownics-data")
+    args = ap.parse_args()
+    df, order, short, dev_runs, hold_runs = load(args.data)
     dev = df[df["run"].isin(dev_runs)].reset_index(drop=True)
     hold = df[df["run"].isin(hold_runs)].reset_index(drop=True)
     out = args.data / "reports"
