@@ -54,6 +54,8 @@ GROUPS = {
     "HRV": ["hrv", "hrv_weekly", "hrv_vs_base"],
     "resting HR, stress, steps": ["rhr_prev", "stress_prev", "steps_prev"],
     "training load": ["load_24h", "load_48h", "load_7d", "load_28d", "acwr", "hours_since_last"],
+    "fitness-fatigue (Banister)": ["imp_1d", "imp_3d", "imp_7d", "imp_14d", "imp_28d", "imp_42d", "form_tsb", "banister_pred"],
+    "previous activity": ["since_prev_end_min", "prev_trimp", "prev_was_run", "warmth"],
     "weather": ["temperature_2m", "dew_point_2m", "relative_humidity_2m", "apparent_temperature", "wind_speed_10m", "precipitation", "shortwave_radiation", "outdoor"],
     "hour & VO2max": ["hour", "vo2max_known"],
 }
@@ -131,6 +133,17 @@ MODELS = {
 }
 
 
+def live(df, pred, n0):
+    """In-run calibration: at each step, the prediction plus the run's mean error so far (only earlier
+    steps), shrunk by n/(n + n0) — little trust after a few steps, more as the run goes on."""
+    res = pd.Series(df["hr"].to_numpy() - pred)
+    g = res.groupby(df["run"].to_numpy())
+    n = g.cumcount().to_numpy()  # steps before this one
+    prev_sum = (g.cumsum() - res).to_numpy()
+    mean_so_far = np.where(n > 0, prev_sum / np.maximum(n, 1), 0.0)
+    return pred + mean_so_far * n / (n + n0)
+
+
 def scores(df, pred, model):
     e = pd.DataFrame({"run": df["run"], "err": pred - df["hr"].to_numpy()})
     g = e.groupby("run")["err"]
@@ -174,6 +187,10 @@ def main():
     args = ap.parse_args()
     df = pd.read_parquet(args.data / "dataset" / "features.parquet")
     df["outdoor"] = df["temperature_2m"].notna().astype(int)
+    # Banister's prediction of the run's level, made walk-forward from earlier runs only (banister.py).
+    bp = args.data / "dataset" / "banister_pace_resid.parquet"
+    if bp.exists():
+        df["banister_pred"] = df["run"].map(pd.read_parquet(bp).set_index("run")["banister"])
     df = df[df["hr"].notna() & df["gap"].notna() & (df["t"] >= 60)].reset_index(drop=True)
     order = df.sort_values("start").drop_duplicates("run")["run"].tolist()
     # Runs too short to tell anything (under 5 minutes of steps) are left out, and said so.
@@ -218,6 +235,14 @@ def main():
             wf_rows.append(scores(te, make().fit(tr).predict(te), name))
     wf_table = compare(pd.concat(wf_rows))
 
+    # --- In-run calibration: the shrinkage chosen on development (out-of-fold predictions of M3) ---
+    base_pred = cv_pred["M3 pace + day, trees"]
+    grid = [10, 20, 40, 60, 90, 120, 180, 240, 360]
+    after = (dev["t"] >= 600).to_numpy()
+    cal_dev = {n0: float(np.abs(live(dev, base_pred, n0) - dev["hr"].to_numpy())[after].mean()) for n0 in grid}
+    n0_best = min(cal_dev, key=cal_dev.get)
+    cal_rows = [{"set": "development (5-fold)", "from minute": 10, "before": float(np.abs(base_pred - dev["hr"].to_numpy())[after].mean()), "live": cal_dev[n0_best]}]
+
     # --- The choice, made on development only; then the hold-out, once ---
     chosen = cv_table.sort_values("MAE").iloc[0]["model"]
     hold_rows = []
@@ -226,6 +251,15 @@ def main():
         fitted[name] = make().fit(dev)
         hold_rows.append(scores(hold, fitted[name].predict(hold), name))
     hold_table = compare(pd.concat(hold_rows))
+    hp3 = fitted["M3 pace + day, trees"].predict(hold)
+    hlive = live(hold, hp3, n0_best)
+    for minute in [2, 5, 10, 20]:
+        m = (hold["t"] >= minute * 60).to_numpy()
+        cal_rows.append({"set": "hold-out", "from minute": minute, "before": float(np.abs(hp3 - hold["hr"].to_numpy())[m].mean()),
+                         "live": float(np.abs(hlive - hold["hr"].to_numpy())[m].mean())})
+    calibration = pd.DataFrame(cal_rows)
+    print("== LIVE CALIBRATION (n0 = %d steps, chosen on development)" % n0_best)
+    print(calibration.round(2).to_string(index=False))
 
     # What the day does to the offset: standardised ridge coefficients of M5 fitted on development,
     # with a bootstrap over runs (bpm per one standard deviation of the input).
@@ -303,6 +337,7 @@ def main():
         g = hold[hold["run"] == run]
         examples.append({"date": str(pd.Timestamp(g["date"].iloc[0]).date()), "t": (g["t"] / 60).round(2).tolist(), "hr": g["hr"].round(0).tolist(),
                          "pace_only": np.round(fitted["M2 pace, trees"].predict(g), 1).tolist(), "chosen": np.round(fitted["M3 pace + day, trees"].predict(g), 1).tolist(),
+                         "live": np.round(live(g, fitted["M3 pace + day, trees"].predict(g), n0_best), 1).tolist(),
                          "gap": g["gap"].round(2).tolist(), "mae_chosen": float(m3h.set_index("run").loc[run, "mae"])})
     import json as _json
     (out / "model_results.json").write_text(_json.dumps({
@@ -312,6 +347,7 @@ def main():
         "chosen": chosen, "cv": cv_table.to_dict("records"), "walk_forward": wf_table.to_dict("records"), "hold": hold_table.to_dict("records"),
         "hold_per_run": hp_all.assign(run=hp_all["run"].astype(str)).to_dict("records"),
         "ablation": abl_table.to_dict("records"), "effects": effects.to_dict("records"), "examples": examples,
+        "calibration": calibration.to_dict("records"), "calibration_n0": n0_best,
     }, default=float), encoding="utf-8")
     pd.set_option("display.width", 200)
     for t, x in [("CV", cv_table), ("WALK-FORWARD", wf_table), ("HOLD-OUT", hold_table), ("ABLATION", abl_table), ("EFFECTS", effects)]:

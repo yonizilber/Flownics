@@ -98,6 +98,7 @@ a{color:var(--s1)}
   <div class="tile"><div class="n">__BEST__</div><div class="l">טעות ממוצעת (פעימות), המודל הנבחר</div></div>
   <div class="tile"><div class="n">__PACE__</div><div class="l">טעות ממוצעת, מקצב בלבד</div></div>
   <div class="tile"><div class="n">__GUESS__</div><div class="l">טעות ממוצעת, ניחוש לפי הממוצע שלך</div></div>
+  <div class="tile"><div class="n">__LIVE__</div><div class="l">טעות ממוצעת עם כיול תוך כדי ריצה (מהדקה השנייה)</div></div>
   <div class="tile"><div class="n">__RUNS__</div><div class="l">ריצות (__STEPS__ נקודות של 5 שניות)</div></div>
 </div>
 
@@ -115,7 +116,7 @@ a{color:var(--s1)}
 
 <h2>ריצה אחת מקרוב</h2>
 <figure class="card"><div class="legend" id="lg_run"></div><div class="chart" id="c_run"></div>
-<figcaption>ריצה מהקבוצה שנשמרה בצד (__EX_DATE__), שהמודל לא ראה. אפור: הדופק שנמדד (כל 5 שניות). כחול: חיזוי מקצב בלבד. כתום: המודל הנבחר. ריחוף מראה את הערכים בכל רגע. הקווים עוקבים אחרי הצורה; ההבדל הקבוע בין האפור לקו הוא ה"היסט".</figcaption></figure>
+<figcaption>ריצה מהקבוצה שנשמרה בצד (__EX_DATE__), שהמודל לא ראה. אפור: הדופק שנמדד (כל 5 שניות). כחול: החיזוי כפי שהוא ידוע לפני הריצה. כתום: אותו חיזוי, מתוקן בכל רגע לפי ההיסט שהצטבר עד אז באותה ריצה. ריחוף מראה את הערכים בכל רגע. ההבדל הקבוע בין האפור לכחול הוא ה"היסט"; הכתום סוגר אותו תוך דקות.</figcaption></figure>
 
 <h2>מה ביום משפיע על הדופק באותו קצב</h2>
 <figure class="card"><div class="chart" id="c_effects"></div>
@@ -137,6 +138,33 @@ a{color:var(--s1)}
 <figcaption>התפלגות ההיסט של כל __RUNS__ הריצות (כל ריצה נחזתה על ידי מודל שלא ראה אותה). ציר אופקי: כמה הדופק הנמדד היה מעל (+) או מתחת (−) לחיזוי, בממוצע על כל הריצה. גובה עמודה: מספר הריצות. ריחוף מראה את הספירה.</figcaption></figure>
 <figure class="card"><div class="chart" id="c_cal"></div>
 <figcaption>כל נקודה היא ריצה. ציר אופקי: ההיסט ב-10 הדקות הראשונות. ציר אנכי: ההיסט בהמשך הריצה. נקודות קרובות לאלכסון = ההתחלה מנבאת את ההמשך. הקו הוא התיקון שנלמד (מכפיל __CAL_K__). ריחוף מראה תאריך וערכים.</figcaption></figure>
+
+<h2>שתי ריצות צמודות: האימון הקודם</h2>
+<div class="card">
+<p>ב-3.11.2025 היו ריצה של 9 דקות, עצירה של 9.5 דקות, וריצה של 30 דקות. הריצה השנייה התחילה כשהגוף כבר חם, והמודל ציפה לחימום. מכאן ההיסט של בערך 20+.
+הוספתי קלטים על הפעילות הקודמת: כמה דקות עברו מאז שהסתיימה, כמה היא הייתה קשה, האם זו הייתה ריצה, ו"חום" שנשאר מפעילות בשעות האחרונות.</p>
+<p><b>התוצאה:</b> בנתונים יש רק __PREV_N__ ריצות שהתחילו פחות מחצי שעה אחרי פעילות אחרת, וההיסט בהן לא עקבי בכיוון. לכן הקלטים האלה לא שיפרו את המודל באופן כללי (וגם לא הזיקו), ונשארים בו. במקרים כאלה הכיול תוך כדי ריצה תופס את זה: ב-3.11 ההיסט בעשר הדקות הראשונות היה 19+ ובכל הריצה 20+.</p>
+</div>
+
+<h2>מודל כושר-עייפות (Banister)</h2>
+<div class="card">
+<p>כל אימון (מכל סוג, לפי TRIMP) מוסיף "כושר" שדועך לאט ו"עייפות" שדועכת מהר. המודל לומד מההיסטוריה שלך את קבועי הזמן, ובכמה כל אחד מהם משפיע על היעילות שלך: כמה הדופק גבוה מהצפוי לקצב. כל ריצה נחזתה רק מהריצות שלפניה, כשהמודל מתאמן מחדש בכל פעם.</p>
+<ul class="points">
+<li><b>מה הוא מצא:</b> קבועי זמן של כ-__TAU1__ ימים לכושר ו-__TAU2__ ימים לעייפות. העייפות היא הרכיב החזק, והכיוון שלה: אחרי עומס טרי הדופק באותו קצב <b>נמוך</b> יותר, ולא גבוה. זה מתאים למה שתואר אצל ספורטאי סבולת בעומס יתר זמני: דופק נמוך יותר במנוחה ובמאמץ (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4619310">Le Meur et al.</a>). כלומר דופק נמוך מהרגיל אחרי שבוע עמוס הוא לא בהכרח כושר.</li>
+<li><b>כחיזוי לבד:</b> דומה לחציון 3 השבועות האחרונים (טעות __B_BAN__ מול __B_MED__; ההבדל בתוך טווח אי־הוודאות). ההיסט של כל ריצה רועש מדי בשביל שמודל של 4 פרמטרים יבלוט.</li>
+<li><b>כקלט במודל הדופק:</b> כאן הוא כן עוזר. בלעדיו הטעות עולה ב-<b>__AB_B__</b> פעימות (טווח __AB_B_LO__ עד __AB_B_HI__, לא חוצה את 0), כי עצי ההחלטה משלבים אותו עם שאר הקלטים. הקלטים של הפעילות הקודמת: __AB_P__ (אין השפעה). בהמשך הוא ישמש גם ל<b>חיזוי זמני מרוץ</b>, שם הוא הכלי המקובל.</li>
+</ul>
+</div>
+<figure class="card"><div class="legend" id="lg_ban"></div><div class="chart" id="c_ban"></div>
+<figcaption>הכושר (דעיכה של __TAU1__ ימים) והעייפות (__TAU2__ ימים) לפי המודל שהותאם לכל ההיסטוריה, ביחידות TRIMP מצטברות, ביום של כל ריצה. ריחוף מראה תאריך וערכים. בהמשך יתווסף מכאן חיזוי זמני מרוץ.</figcaption></figure>
+<figure class="card"><div class="chart" id="c_banbars"></div>
+<figcaption>כמה כל שיטה טועה בחיזוי ההיסט של ריצה לפני שהיא מתחילה (פעימות; ממוצע על __B_N__ ריצות, כל אחת נחזתה רק מהריצות שלפניה). קצר יותר = טוב יותר. "חציון 3 שבועות" הוא הכושר האחרון שכבר נמצא במודל.</figcaption></figure>
+
+<h2>כיול תוך כדי ריצה</h2>
+<div class="card">
+<p>בכל רגע מוסיפים לחיזוי את ההיסט שהצטבר עד אז באותה ריצה. בהתחלה בזהירות, ויותר ככל שהריצה נמשכת. כמה לסמוך עליו נלמד על 80% הראשונות: אחרי כ-__N0_S__ שניות כבר חצי מההיסט נכנס.</p>
+<p>על הריצות שנשמרו בצד, מהדקה השנייה ואילך, הטעות יורדת מ-<b>__CAL_HB__</b> ל-<b>__CAL_HL__</b> פעימות. כך האפליקציה תדע תוך דקה-שתיים שהיום אתה "גבוה ב-7", ומשם תוכל להראות אם המאמץ סוטה מהמצופה (סחיפה, חום, עייפות).</p>
+</div>
 
 <h2>מה המחקר עושה, ואיך להשתפר</h2>
 <div class="research">
@@ -162,11 +190,10 @@ a{color:var(--s1)}
 
 <h2>הצעדים הבאים</h2>
 <div class="card"><ol class="next">
-<li><b>כיול תוך כדי ריצה</b> באפליקציה. נמדד כאן: טעות הגובה יורדת מ-__CAL_BEFORE__ ל-__CAL_AFTER__.</li>
-<li><b>לבדוק את החיישן:</b> אם יש לך רצועת חזה, 3–5 ריצות איתה יגידו כמה מההיסט הוא מדידה. ריצות שבהן החיישן חשוד יקבלו משקל נמוך באימון.</li>
+<li><b>להכניס לאפליקציה:</b> המודל כקובץ, החישובים בקוד של האפליקציה, והכיול תוך כדי ריצה.</li>
+<li><b>חיזוי זמני מרוץ:</b> מודל כושר-עייפות יחד עם הקצב שאתה מחזיק בכל רמת דופק, נבדק מול המרוצים שלך.</li>
 <li><b>שכבה פיזיולוגית</b> (קבוע זמן נלמד) במקום ממוצעי חלונות, ובדיקה אם היא משפרת מעברים.</li>
-<li><b>כושר-עייפות (Banister)</b> כקלט, ואחר כך <b>חיזוי זמני מרוץ</b>, נבדק מול המרוצים שלך.</li>
-<li><b>לאפליקציה:</b> החישובים עוברים לקוד של האפליקציה, והמודל נכנס כקובץ. אחרי ריצה תראה "הדופק היה X מעל או מתחת לצפוי, בעיקר בגלל...".</li>
+<li><b>אחרי ריצה באפליקציה:</b> "הדופק היה X מעל או מתחת לצפוי, בעיקר בגלל חום / HRV / עומס".</li>
 </ol></div>
 
 <details><summary>הטבלאות המלאות (לבדיקה)</summary>__TABLES__</details>
@@ -212,7 +239,7 @@ const fmt=(v,d=1)=>(v>0?'+':'')+v.toFixed(d);
  const X=v=>L+(W-L-R)*v/x1, Y=v=>T+(H-T-B)*(1-(v-y0)/(y1-y0));
  ticks(y0,y1,6).forEach(t=>{ el('line',{x1:L,x2:W-R,y1:Y(t),y2:Y(t),stroke:css('--grid')},s); txt(s,L-6,Y(t)+4,t,{'text-anchor':'end'}); });
  ticks(0,x1,8).forEach(t=>txt(s,X(t),H-14,t,{'text-anchor':'middle'})); txt(s,(W)/2,H-1,'דקות מתחילת הריצה',{'text-anchor':'middle'}); txt(s,4,T+4,'דופק',{'text-anchor':'start'});
- const series=[['hr','נמדד',css('--neutral'),1.2],['pace_only','קצב בלבד',css('--s1'),2],['chosen','המודל הנבחר',css('--s2'),2]];
+ const series=[['hr','נמדד',css('--neutral'),1.2],['chosen','המודל הנבחר, לפני הריצה',css('--s1'),2],['live','עם כיול תוך כדי ריצה',css('--s2'),2]];
  series.forEach(([k,name,c,w])=>{ let d=''; ex[k].forEach((v,i)=>{ if(v==null) return; const gap=i>0&&xs[i]-xs[i-1]>0.2; d+=(d===''||gap?'M':'L')+X(xs[i]).toFixed(1)+','+Y(v).toFixed(1); }); el('path',{d,fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round'},s); });
  const lg=document.getElementById('lg_run'); series.forEach(([k,name,c])=>{ lg.insertAdjacentHTML('beforeend',`<span><i style="background:${c}"></i>${name}</span>`); });
  const cross=el('line',{y1:T,y2:H-B,stroke:css('--ink2'),'stroke-dasharray':'3 3',visibility:'hidden'},s);
@@ -220,7 +247,7 @@ const fmt=(v,d=1)=>(v>0?'+':'')+v.toFixed(d);
  hit.addEventListener('mousemove',e=>{ const p=s.createSVGPoint(); p.x=e.clientX; p.y=e.clientY; const q=p.matrixTransform(s.getScreenCTM().inverse()); const tv=(q.x-L)/(W-L-R)*x1; let i=0,best=1e9; xs.forEach((v,j)=>{ if(Math.abs(v-tv)<best){best=Math.abs(v-tv);i=j;} });
   cross.setAttribute('x1',X(xs[i])); cross.setAttribute('x2',X(xs[i])); cross.setAttribute('visibility','visible');
   const pace=ex.gap[i]>0?(1000/ex.gap[i]/60):null; const ps=pace?`${Math.floor(pace)}:${String(Math.round((pace%1)*60)).padStart(2,'0')} לק"מ`:'-';
-  showTip(e,`דקה ${xs[i].toFixed(1)} · קצב מותאם שיפוע ${ps}<br>נמדד <b>${ex.hr[i]}</b> · קצב בלבד ${ex.pace_only[i]} · נבחר ${ex.chosen[i]}`); });
+  showTip(e,`דקה ${xs[i].toFixed(1)} · קצב מותאם שיפוע ${ps}<br>נמדד <b>${ex.hr[i]}</b> · לפני הריצה ${ex.chosen[i]} · עם כיול ${ex.live[i]}`); });
  hit.addEventListener('mouseleave',()=>{hideTip(); cross.setAttribute('visibility','hidden');}); })();
 
 // --- Effects: dot + interval ---
@@ -252,6 +279,27 @@ const fmt=(v,d=1)=>(v>0?'+':'')+v.toFixed(d);
  pts.forEach(p=>{ const c=el('circle',{cx:X(Math.max(a,Math.min(b,p.first10))),cy:Y(Math.max(a,Math.min(b,p.after10))),r:4.5,fill:css('--s1'),'fill-opacity':.55,stroke:css('--surface'),'stroke-width':1},s);
   c.addEventListener('mousemove',e=>showTip(e,`${p.date}<br>10 דקות ראשונות: ${fmt(p.first10,1)}<br>המשך: ${fmt(p.after10,1)}`)); c.addEventListener('mouseleave',hideTip); });
  txt(s,(W)/2,H-4,'היסט ב-10 הדקות הראשונות (פעימות)',{'text-anchor':'middle'}); txt(s,L+4,T+12,'היסט בהמשך',{'text-anchor':'start'}); })();
+
+// --- Banister: fitness and fatigue over time ---
+(function(){ const B=D.banister.full; const ts=B.start.map(s=>new Date(s).getTime()); const W=860,H=280,L=50,R=12,T=10,B0=36; const s=svgIn('c_ban',W,H);
+ const t0=Math.min(...ts), t1=Math.max(...ts), ym=Math.max(...B.F,...B.G)*1.05; const X=t=>L+(W-L-R)*(t-t0)/(t1-t0), Y=v=>T+(H-T-B0)*(1-v/ym);
+ ticks(0,ym,5).forEach(t=>{ el('line',{x1:L,x2:W-R,y1:Y(t),y2:Y(t),stroke:css('--grid')},s); txt(s,L-6,Y(t)+4,Math.round(t),{'text-anchor':'end'}); });
+ const months=[]; const d=new Date(t0); d.setDate(1); d.setMonth(d.getMonth()+1); while(d.getTime()<=t1){ months.push(new Date(d)); d.setMonth(d.getMonth()+2); }
+ months.forEach(m=>txt(s,X(m.getTime()),H-16,`${m.getMonth()+1}/${String(m.getFullYear()).slice(2)}`,{'text-anchor':'middle'}));
+ [['F','כושר (דעיכה איטית)',css('--s1')],['G','עייפות (דעיכה מהירה)',css('--s2')]].forEach(([k,name,c])=>{ let p=''; B[k].forEach((v,i)=>{ p+=(i?'L':'M')+X(ts[i]).toFixed(1)+','+Y(v).toFixed(1); }); el('path',{d:p,fill:'none',stroke:c,'stroke-width':2},s);
+  document.getElementById('lg_ban').insertAdjacentHTML('beforeend',`<span><i style="background:${c}"></i>${name}</span>`); });
+ const cross=el('line',{y1:T,y2:H-B0,stroke:css('--ink2'),'stroke-dasharray':'3 3',visibility:'hidden'},s); const hit=el('rect',{x:L,y:T,width:W-L-R,height:H-T-B0,fill:'transparent'},s);
+ hit.addEventListener('mousemove',e=>{ const p=s.createSVGPoint(); p.x=e.clientX; p.y=e.clientY; const q=p.matrixTransform(s.getScreenCTM().inverse()); const tv=t0+(q.x-L)/(W-L-R)*(t1-t0); let i=0,b=1e18; ts.forEach((v,j)=>{ if(Math.abs(v-tv)<b){b=Math.abs(v-tv);i=j;} });
+  cross.setAttribute('x1',X(ts[i])); cross.setAttribute('x2',X(ts[i])); cross.setAttribute('visibility','visible'); showTip(e,`${B.start[i].slice(0,10)}<br>כושר ${Math.round(B.F[i])} · עייפות ${Math.round(B.G[i])}`); });
+ hit.addEventListener('mouseleave',()=>{hideTip(); cross.setAttribute('visibility','hidden');}); })();
+
+// --- Banister vs simple predictors ---
+(function(){ const S=D.banister.scores; const rows=[['past_mean','הממוצע של כל הריצות הקודמות'],['last','הריצה הקודמת'],['banister','מודל כושר-עייפות'],['median_21d','חציון 3 השבועות האחרונים']].map(([k,n])=>({k,n,v:S[k].mae}));
+ const W=860,rowH=40,L=300,R=70,H=rows.length*rowH+30; const s=svgIn('c_banbars',W,H); const max=Math.ceil(Math.max(...rows.map(r=>r.v))+1); const x=v=>L+(W-L-R)*v/max;
+ ticks(0,max,6).forEach(t=>{ el('line',{x1:x(t),x2:x(t),y1:0,y2:H-24,stroke:css('--grid')},s); txt(s,x(t),H-6,t,{'text-anchor':'middle'}); });
+ const best=Math.min(...rows.map(r=>r.v)); rows.forEach((r,i)=>{ const y=i*rowH+6; txt(s,L-10,y+19,r.n,{'text-anchor':'end',class:'ink','font-size':13});
+  el('rect',{x:L,y,width:x(r.v)-L,height:24,rx:4,fill:r.v===best?css('--s1'):css('--s1soft')},s); txt(s,x(r.v)+6,y+17,r.v.toFixed(1),{class:'ink','font-weight':r.v===best?700:400});
+  const hit=el('rect',{x:0,y:y-4,width:W,height:rowH-4,fill:'transparent'},s); hit.addEventListener('mousemove',e=>showTip(e,`<b>${r.n}</b><br>טעות ממוצעת ${r.v.toFixed(2)} פעימות על ${S[r.k].runs} ריצות`)); hit.addEventListener('mouseleave',hideTip); }); })();
 </script></body></html>"""
 
 
@@ -262,6 +310,13 @@ def main():
     R = json.loads((args.data / "reports" / "model_results.json").read_text())
     off = pd.read_parquet(args.data / "dataset" / "offsets.parquet")
     hold = {r["model"]: r for r in R["hold"]}
+    ban = json.loads((args.data / "reports" / "banister_pace_resid.json").read_text())
+    cal = pd.DataFrame(R["calibration"])
+    cal2 = cal[(cal["set"] == "hold-out") & (cal["from minute"] == 2)].iloc[0]
+    acts = pd.read_csv(args.data / "dataset" / "activities.csv")
+    feats = pd.read_parquet(args.data / "dataset" / "features.parquet", columns=["run", "since_prev_end_min"]).drop_duplicates("run")
+    prev_n = int((feats["since_prev_end_min"] < 30).sum())
+    ab = pd.read_csv(args.data / "reports" / "ablation_banister_prev.csv").set_index("variant")
 
     eff = []
     for r in R["effects"]:
@@ -279,6 +334,7 @@ def main():
     data = {
         "dev_runs": R["dev_runs"], "hold_runs": R["hold_runs"], "dev_from": R["dev_from"], "dev_to": R["dev_to"], "chosen": R["chosen"],
         "names": NAMES, "hold": R["hold"], "examples": R["examples"], "effects": eff, "cal_k": k,
+        "banister": {"full": ban["full"], "scores": ban["scores"]},
         "offsets": [{"date": str(pd.Timestamp(r.date).date()), "offset": r.offset, "first10": None if pd.isna(r.offset_first10) else r.offset_first10,
                      "after10": None if pd.isna(r.offset_after10) else r.offset_after10} for r in off.itertuples()],
     }
@@ -301,7 +357,12 @@ def main():
         "__DEV_FROM__": R["dev_from"], "__DEV_TO__": R["dev_to"], "__HOLD_FROM__": R["hold_from"], "__HOLD_TO__": R["hold_to"],
         "__EX_DATE__": R["examples"][0]["date"], "__OFF_ABS__": f"{off['offset'].abs().mean():.1f}", "__LAG__": f"{lag:.2f}",
         "__CAL_R__": f"{cal_r:.2f}", "__CAL_BEFORE__": f"{before:.1f}", "__CAL_AFTER__": f"{after:.1f}", "__CAL_K__": f"{k:.2f}",
-        "__TABLES__": tables, "__DATA__": json.dumps(data, ensure_ascii=False).replace("</", "<\\/"),
+        "__TABLES__": tables, "__LIVE__": f"{cal2['live']:.1f}", "__CAL_HB__": f"{cal2['before']:.1f}", "__CAL_HL__": f"{cal2['live']:.1f}",
+        "__AB_B__": f"{ab.loc['M3 without Banister', 'vs all']:.2f}", "__AB_B_LO__": f"{ab.loc['M3 without Banister', 'lo']:.2f}",
+        "__AB_B_HI__": f"{ab.loc['M3 without Banister', 'hi']:.2f}", "__AB_P__": f"{ab.loc['M3 without previous activity', 'vs all']:+.2f}".replace('-0.00', '0.00').replace('+0.00', '0.00'),
+        "__N0_S__": str(int(R["calibration_n0"]) * 5), "__PREV_N__": str(prev_n),
+        "__TAU1__": str(int(ban["full"]["tau1"])), "__TAU2__": str(int(ban["full"]["tau2"])),
+        "__B_BAN__": f"{ban['scores']['banister']['mae']:.1f}", "__B_MED__": f"{ban['scores']['median_21d']['mae']:.1f}", "__B_N__": str(ban["scores"]["banister"]["runs"]), "__DATA__": json.dumps(data, ensure_ascii=False).replace("</", "<\\/"),
     }
     page = PAGE
     for a, b in rep.items():

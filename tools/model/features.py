@@ -11,6 +11,11 @@ Reads <data>/dataset/ (made by the app's own code: DatasetExport), adds weather,
                         steps the day before, Body Battery at wake (Garmin gives it since Aug 2026)
   training load:        Edwards TRIMP (the app's zones) in the last 24 h / 48 h / 7 d / 28 d, all
                         kinds of activity, the 7-d against the 28-d, hours since the last activity
+  fitness-fatigue:      Banister's impulses: every activity's TRIMP decaying with time, summed at the
+                        start, for time constants 1, 3, 7, 14, 28, 42 days (fitness ≈ the slow ones,
+                        fatigue ≈ the fast ones; "form" = 42-d minus 7-d, as in CTL/ATL/TSB)
+  the previous activity: minutes since it ended, its TRIMP, whether it was a run, and the warmth
+                        left from activity in the last hours (TRIMP decaying with a 30-min constant)
   recent form:          heart rate per unit of grade-adjusted speed in the runs of the 21 days before
                         (from the 5th minute on; the inverse of the "efficiency factor"), and how many
   the conditions:       time of day; temperature, dew point, humidity, feels-like, wind, rain, sun
@@ -82,6 +87,7 @@ def main():
     cache.mkdir(exist_ok=True)
 
     acts["start"] = pd.to_datetime(acts["startMillis"], unit="ms", utc=True)
+    acts["end"] = acts["start"] + pd.to_timedelta(acts["durationS"], unit="s")
     runs = acts[acts["type"] == "RUN"].copy()
     # Each run's heart rate per m/s of grade-adjusted speed (5th minute on): its own, used only by later runs.
     steady = bins[(bins["t"] >= 300) & bins["hr"].notna() & (bins["gap"] > 1.5)]
@@ -155,6 +161,20 @@ def main():
         ctx["acwr"] = ctx["load_7d"] / (ctx["load_28d"] / 4) if ctx["load_28d"] > 0 else np.nan
         ctx["hours_since_last"] = ago_h.min() if len(ago_h) else np.nan
         ctx["history_days"] = (start - acts["start"].min()).days
+        # Banister impulses: each activity's load, decaying exponentially since it was done.
+        ago_d = ago_h / 24
+        for tau in [1, 3, 7, 14, 28, 42]:
+            ctx[f"imp_{tau}d"] = float((before["trimp"] * np.exp(-ago_d / tau)).sum())
+        ctx["form_tsb"] = ctx["imp_42d"] - ctx["imp_7d"]
+        # The activity just before: how long since it ended, how hard, a run or not, and warmth left.
+        ended = acts[(acts["end"] <= start + pd.Timedelta(minutes=1)) & (acts["start"] < start)]
+        if len(ended):
+            p = ended.sort_values("end").iloc[-1]
+            ctx["since_prev_end_min"] = min(720.0, (start - p["end"]).total_seconds() / 60)
+            ctx["prev_trimp"] = p["trimp"]
+            ctx["prev_was_run"] = int(p["type"] == "RUN")
+            gap_min = (start - ended["end"]).dt.total_seconds() / 60
+            ctx["warmth"] = float((ended["trimp"].fillna(0) * np.exp(-gap_min.clip(lower=0) / 30)).sum())
         recent = runs[(runs["start"] < start) & (runs["start"] >= start - pd.Timedelta(days=21))]["hr_per_speed"].dropna()
         ctx["form_hr_per_speed"] = recent.median() if len(recent) else np.nan
         ctx["form_runs"] = len(recent)
@@ -181,6 +201,8 @@ def main():
 
     feat = pd.concat(rows, ignore_index=True)
     feat.to_parquet(ds / "features.parquet")
+    # One row per run with its own efficiency (for the fitness-fatigue fit: the target, never an input to its own run).
+    runs[["externalId", "start", "hr_per_speed"]].to_parquet(ds / "run_efficiency.parquet")
     (ds / "features_problems.txt").write_text("\n".join(problems))
     print(f"runs {feat['run'].nunique()}, steps {len(feat)}, columns {feat.shape[1]}; problems {len(problems)}")
     print(feat.groupby("run").first()[[c for c in feat.columns if c in ("sleep_h", "hrv", "load_7d", "temperature_2m", "bb_wake")]].describe().round(1).to_string())
