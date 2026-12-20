@@ -55,6 +55,7 @@ import com.yonizilber.flownics.ui.component.rememberDateTexts
 fun GarminSettingsScreen(
     onBack: () -> Unit,
     onOpenExplorer: () -> Unit,
+    onOpenHealthConnect: () -> Unit,
     onOpenWellness: () -> Unit,
     viewModel: GarminViewModel = hiltViewModel(),
 ) {
@@ -132,6 +133,7 @@ fun GarminSettingsScreen(
                     OutlinedButton(onClick = onOpenWellness) { Text(stringResource(R.string.wellness_title)) }
                     OutlinedButton(onClick = onOpenExplorer) { Text(stringResource(R.string.explorer_title)) }
                 }
+                OutlinedButton(onClick = onOpenHealthConnect) { Text(stringResource(R.string.hc_open)) }
                 TextButton(onClick = viewModel::clearWellness, enabled = !busy) { Text(stringResource(R.string.wellness_clear)) }
             } else {
                 Text(stringResource(R.string.garmin_steps_title), style = MaterialTheme.typography.titleMedium)

@@ -82,4 +82,23 @@
     <string name="endpoint_profile">Profile settings</string>
     <string name="endpoint_activities">Activities list</string>
     <string name="wellness_remaining">%1$d requests left to complete the history: going on in the background when there\'s a network.</string>
+    <string name="hc_title">Health Connect</string>
+    <string name="hc_intro">Checks what Android\'s Health Connect holds from other apps (Garmin Connect): steps and heart rate, and how finely they are kept. Read only, on this phone. A short summary (no readings) is kept in the app\'s own files.</string>
+    <string name="hc_access">Access: steps %1$s · heart rate %2$s · history older than 30 days %3$s</string>
+    <string name="hc_yes">yes</string>
+    <string name="hc_no">no</string>
+    <string name="hc_grant">Allow access</string>
+    <string name="hc_check">Check</string>
+    <string name="hc_update">Health Connect needs an update (Play Store).</string>
+    <string name="hc_unavailable">Health Connect isn\'t available on this phone.</string>
+    <string name="hc_steps_title">Steps, last 7 days</string>
+    <string name="hc_heart_title">Heart rate, last 2 days</string>
+    <string name="hc_none">Nothing there.</string>
+    <string name="hc_steps_row">%1$d records · typical length %2$d s · up to a minute: %3$d%% · up to 15 min: %4$d%% · %5$d steps</string>
+    <string name="hc_heart_row">%1$d readings · typical gap %2$d s · up to a minute: %3$d%% · up to 15 min: %4$d%%</string>
+    <string name="hc_history_title">How far back steps go</string>
+    <string name="hc_history_row">%1$d days ago: %2$d records</string>
+    <string name="hc_no_history_feature">This Health Connect version doesn\'t give data older than 30 days before access.</string>
+    <string name="hc_saved">Summary saved (health_connect_check.json).</string>
+    <string name="hc_open">Health Connect</string>
 </resources>

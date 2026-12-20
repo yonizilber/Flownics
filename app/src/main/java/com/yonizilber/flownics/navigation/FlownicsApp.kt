@@ -269,8 +269,12 @@ private fun MainScaffold(
                 GarminSettingsScreen(
                     onBack = { navController.popBackStack() },
                     onOpenExplorer = { navController.navigate(Destination.GarminExplorer.route) },
+                    onOpenHealthConnect = { navController.navigate(Destination.HealthConnect.route) },
                     onOpenWellness = { navController.navigate(Destination.Wellness.route) },
                 )
+            }
+            composable(Destination.HealthConnect.route) {
+                com.yonizilber.flownics.feature.wellness.HealthConnectScreen(onBack = { navController.popBackStack() })
             }
             composable(Destination.GarminExplorer.route) {
                 com.yonizilber.flownics.feature.wellness.GarminExplorerScreen(onBack = { navController.popBackStack() })

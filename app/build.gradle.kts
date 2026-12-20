@@ -97,6 +97,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.health.connect)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

@@ -82,4 +82,23 @@
     <string name="endpoint_profile">הגדרות פרופיל</string>
     <string name="endpoint_activities">רשימת פעילויות</string>
     <string name="wellness_remaining">נותרו %1$d בקשות להשלמת ההיסטוריה: ממשיך ברקע כשיש רשת.</string>
+    <string name="hc_title">Health Connect</string>
+    <string name="hc_intro">בודק מה יש ב-Health Connect של אנדרואיד מאפליקציות אחרות (Garmin Connect): צעדים ודופק, ובאיזו רזולוציה. קריאה בלבד, בטלפון הזה. סיכום קצר (בלי המדידות עצמן) נשמר בקבצים של האפליקציה.</string>
+    <string name="hc_access">גישה: צעדים %1$s · דופק %2$s · היסטוריה מעבר ל-30 יום %3$s</string>
+    <string name="hc_yes">כן</string>
+    <string name="hc_no">לא</string>
+    <string name="hc_grant">אישור גישה</string>
+    <string name="hc_check">בדיקה</string>
+    <string name="hc_update">צריך לעדכן את Health Connect (בחנות Play).</string>
+    <string name="hc_unavailable">Health Connect לא זמין בטלפון הזה.</string>
+    <string name="hc_steps_title">צעדים, 7 ימים אחרונים</string>
+    <string name="hc_heart_title">דופק, יומיים אחרונים</string>
+    <string name="hc_none">אין שם כלום.</string>
+    <string name="hc_steps_row">%1$d רשומות · אורך טיפוסי %2$d שניות · עד דקה: %3$d%% · עד 15 דקות: %4$d%% · %5$d צעדים</string>
+    <string name="hc_heart_row">%1$d מדידות · מרווח טיפוסי %2$d שניות · עד דקה: %3$d%% · עד 15 דקות: %4$d%%</string>
+    <string name="hc_history_title">כמה אחורה יש צעדים</string>
+    <string name="hc_history_row">לפני %1$d ימים: %2$d רשומות</string>
+    <string name="hc_no_history_feature">גרסת Health Connect הזו לא נותנת נתונים מלפני 30 יום מאישור הגישה.</string>
+    <string name="hc_saved">הסיכום נשמר (health_connect_check.json).</string>
+    <string name="hc_open">Health Connect</string>
 </resources>

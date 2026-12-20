@@ -93,6 +93,8 @@ sealed class Destination(val route: String) {
 
     data object GarminExplorer : Destination("settings/garmin/explorer")
 
+    data object HealthConnect : Destination("settings/garmin/health-connect")
+
     data object Wellness : Destination("wellness")
 
     data object HeartRateSensor : Destination("settings/sensor")
