@@ -20,6 +20,57 @@ table.f td:first-child{font-weight:600} table.f td{vertical-align:top;padding:7p
 .big{font-size:18px}
 </style>"""
 
+JS = r"""const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const tip=document.getElementById('tip'); const NS='http://www.w3.org/2000/svg';
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function txt(p,x,y,s,a={}){const t=el('text',Object.assign({x,y},a),p);t.textContent=s;return t;}
+function showTip(ev,h){tip.innerHTML=h;tip.style.display='block';const r=tip.getBoundingClientRect();let x=ev.pageX+14,y=ev.pageY-r.height-10;if(x+r.width>window.scrollX+innerWidth-8)x=ev.pageX-r.width-14;if(y<window.scrollY+4)y=ev.pageY+16;tip.style.left=x+'px';tip.style.top=y+'px';}
+function hideTip(){tip.style.display='none';}
+function svgIn(id,w,h){const s=el('svg',{viewBox:`0 0 ${w} ${h}`,role:'img'});document.getElementById(id).appendChild(s);return s;}
+const mmss=v=>`${Math.floor(v/60)}:${String(Math.round(v%60)).padStart(2,'0')}`;
+// Horizontal bars, labels on the right (RTL), value at the bar's end, optional range whisker.
+function bars(id,rows,max,unit){ const W=880,rowH=40,Rl=330,Lm=50,H=rows.length*rowH+30; const s=svgIn(id,W,H);
+ const x=v=>W-Rl-(W-Rl-Lm)*v/max;  // bars grow leftward from the label column
+ for(let t=0;t<=max;t+=2){ el('line',{x1:x(t),x2:x(t),y1:0,y2:H-24,stroke:css('--grid')},s); txt(s,x(t),H-6,t,{'text-anchor':'middle'}); }
+ rows.forEach((r,i)=>{ const y=i*rowH+8; txt(s,W-6,y+17,r.n,{'text-anchor':'start',direction:'rtl',class:'ink','font-size':13});
+  el('rect',{x:x(r.v),y,width:x(0)-x(r.v),height:22,rx:4,fill:r.c||css('--s1soft')},s);
+  if(r.lo!=null){ el('line',{x1:x(r.lo),x2:x(r.hi),y1:y+11,y2:y+11,stroke:css('--ink'),'stroke-width':1.5},s); }
+  txt(s,(r.lo!=null?x(r.hi):x(r.v))-6,y+16,r.v.toFixed(1),{'text-anchor':'end',class:'ink','font-weight':r.bold?700:400});
+  const hit=el('rect',{x:0,y:y-4,width:W,height:rowH-4,fill:'transparent'},s); hit.addEventListener('mousemove',e=>showTip(e,r.tip)); hit.addEventListener('mouseleave',hideTip); }); }
+
+// The error comparison (ours vs published), rows for bars().
+function cmpRows(ins){ return [
+ {n:'אצלך, לפני הריצה',v:ins.per_run.median,lo:ins.per_run.q25,hi:ins.per_run.q75,c:css('--s1'),bold:1,tip:`חציון על ${ins.dev_runs} ריצות שהמודל לא ראה<br>רבעונים ${ins.per_run.q25.toFixed(1)} עד ${ins.per_run.q75.toFixed(1)}`},
+ {n:'אצלך, עם כיול תוך כדי ריצה',v:ins.per_run.median_live,lo:ins.per_run.q25_live,hi:ins.per_run.q75_live,c:css('--s1'),bold:1,tip:'מהדקה השנייה של כל ריצה'},
+ {n:'במחקר של Apple',v:6.1,lo:4.4,hi:8.8,tip:'Nazaret et al. 2023, חציון לאימון, רבעונים 4.4 עד 8.8'},
+ {n:'שעון יד מול רצועת חזה (ריצה)',v:6.5,c:css('--neutral'),tip:'Garmin Forerunner 945 מול Polar H10, Thomas et al.'},
+ {n:'אותו אדם, אותה מהירות, יום אחר',v:5,lo:3,hi:7,c:css('--neutral'),tip:'Lamberts et al. 2004, במעבדה: 5±2 פעימות'}]; }
+// Groups by feels-like temperature: dot + 95% interval (v ± 1.96 se), zero line, runs under each group.
+function bandChart(id,B,tipF,o={}){ const W=880,H=300,L=50,R=20,T=14,Bm=58; const s=svgIn(id,W,H); const step=o.step||4;
+ const lo=Math.min(0,...B.map(b=>b.v-1.96*b.se))-1, hi=Math.max(...B.map(b=>b.v+1.96*b.se))+1; const a=Math.floor(lo/step)*step, c=Math.ceil(hi/step)*step;
+ const X=i=>L+(W-L-R)*(i+0.5)/B.length, Y=v=>T+(H-T-Bm)*(1-(v-a)/(c-a));
+ for(let v=a;v<=c;v+=step){ el('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:v===0?css('--ink2'):css('--grid')},s); txt(s,L-8,Y(v)+4,(o.signed&&v>0?'+':'')+v,{'text-anchor':'end'}); }
+ B.forEach((b,i)=>{ const x=X(i); el('line',{x1:x,x2:x,y1:Y(b.v-1.96*b.se),y2:Y(b.v+1.96*b.se),stroke:css('--s2'),'stroke-width':2,'stroke-linecap':'round'},s);
+  el('circle',{cx:x,cy:Y(b.v),r:6,fill:css('--s2'),stroke:css('--surface'),'stroke-width':2},s);
+  txt(s,x,H-38,b.band+'°',{'text-anchor':'middle',direction:'ltr'}); txt(s,x,H-22,b.runs+' ריצות',{'text-anchor':'middle',direction:'rtl','font-size':11});
+  const hit=el('rect',{x:x-40,y:T,width:80,height:H-T-Bm,fill:'transparent'},s); hit.addEventListener('mousemove',e=>showTip(e,tipF(b))); hit.addEventListener('mouseleave',hideTip); });
+ txt(s,(W)/2,H-2,'טמפרטורה מורגשת',{'text-anchor':'middle'}); }
+function heatRows(ins){ return ins.heat.bands.map(b=>({band:b.band,runs:b.runs,v:b.offset,se:b.se})); }
+const heatTip=b=>`${b.band}° מורגש · ${b.runs} ריצות<br>דופק מעל הצפוי לקצב: <b>${(b.v>0?'+':'')+b.v.toFixed(1)}</b><br>טווח 95%: ${(b.v-1.96*b.se).toFixed(1)} עד ${(b.v+1.96*b.se).toFixed(1)}`;
+// Pace at HR 150 over time: runs as dots, the heat-corrected 4-week trend as a line.
+function paceTrend(id,lgId,rows){ const P=rows.filter(r=>r.adj_s_km!=null); const ts=P.map(r=>new Date(r.date).getTime());
+ const W=880,H=300,L=52,R=12,T=10,B=34; const s=svgIn(id,W,H);
+ const v=P.map(r=>r.adj_s_km).sort((a,b)=>a-b); const lo=v[Math.floor(v.length*.03)]-5, hi=v[Math.floor(v.length*.97)]+5;
+ const t0=Math.min(...ts),t1=Math.max(...ts); const X=t=>L+(W-L-R)*(t-t0)/(t1-t0), Y=q=>T+(H-T-B)*((Math.min(hi,Math.max(lo,q))-lo)/(hi-lo));
+ for(let q=Math.ceil(lo/30)*30;q<=hi;q+=30){ el('line',{x1:L,x2:W-R,y1:Y(q),y2:Y(q),stroke:css('--grid')},s); txt(s,L-6,Y(q)+4,mmss(q),{'text-anchor':'end'}); }
+ const d=new Date(t0); d.setDate(1); d.setMonth(d.getMonth()+1); while(d.getTime()<=t1){ txt(s,X(d.getTime()),H-12,`${d.getMonth()+1}/${String(d.getFullYear()).slice(2)}`,{'text-anchor':'middle'}); d.setMonth(d.getMonth()+3); }
+ P.forEach((r,i)=>{ const c=el('circle',{cx:X(ts[i]),cy:Y(r.adj_s_km),r:3.5,fill:css('--neutral'),'fill-opacity':.4},s);
+  c.addEventListener('mousemove',e=>showTip(e,`${r.date}<br>קצב בדופק 150: <b>${mmss(r.adj_s_km)}</b> (מתוקן לחום)<br>בפועל: ${mmss(r.pace_run_s_km)} לק"מ בדופק ${Math.round(r.hr_mean)}`)); c.addEventListener('mouseleave',hideTip); });
+ let p=''; P.forEach((r,i)=>{ if(r.trend_adj_s_km==null||r.trend_n<3) return; p+=(p===''?'M':'L')+X(ts[i]).toFixed(1)+','+Y(r.trend_adj_s_km).toFixed(1); }); el('path',{d:p,fill:'none',stroke:css('--s1'),'stroke-width':2.4},s);
+ if(lgId) document.getElementById(lgId).innerHTML=`<span><i style="background:${css('--neutral')}"></i>ריצה</span><span><i style="background:${css('--s1')}"></i>חציון 4 שבועות, מתוקן לחום</span>`;
+ txt(s,4,T+4,'דק\' לק"מ',{'text-anchor':'start'}); }
+"""
+
 PAGE = r"""<!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>הריצות שלך: מה הנתונים אומרים</title>
@@ -111,56 +162,11 @@ __FACTORS__
 <script id="data" type="application/json">__DATA__</script>
 <script>
 const D=JSON.parse(document.getElementById('data').textContent);
-const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const tip=document.getElementById('tip'); const NS='http://www.w3.org/2000/svg';
-function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
-function txt(p,x,y,s,a={}){const t=el('text',Object.assign({x,y},a),p);t.textContent=s;return t;}
-function showTip(ev,h){tip.innerHTML=h;tip.style.display='block';const r=tip.getBoundingClientRect();let x=ev.pageX+14,y=ev.pageY-r.height-10;if(x+r.width>window.scrollX+innerWidth-8)x=ev.pageX-r.width-14;if(y<window.scrollY+4)y=ev.pageY+16;tip.style.left=x+'px';tip.style.top=y+'px';}
-function hideTip(){tip.style.display='none';}
-function svgIn(id,w,h){const s=el('svg',{viewBox:`0 0 ${w} ${h}`,role:'img'});document.getElementById(id).appendChild(s);return s;}
-const mmss=v=>`${Math.floor(v/60)}:${String(Math.round(v%60)).padStart(2,'0')}`;
-// Horizontal bars, labels on the right (RTL), value at the bar's end, optional range whisker.
-function bars(id,rows,max,unit){ const W=880,rowH=40,Rl=330,Lm=50,H=rows.length*rowH+30; const s=svgIn(id,W,H);
- const x=v=>W-Rl-(W-Rl-Lm)*v/max;  // bars grow leftward from the label column
- for(let t=0;t<=max;t+=2){ el('line',{x1:x(t),x2:x(t),y1:0,y2:H-24,stroke:css('--grid')},s); txt(s,x(t),H-6,t,{'text-anchor':'middle'}); }
- rows.forEach((r,i)=>{ const y=i*rowH+8; txt(s,W-6,y+17,r.n,{'text-anchor':'start',direction:'rtl',class:'ink','font-size':13});
-  el('rect',{x:x(r.v),y,width:x(0)-x(r.v),height:22,rx:4,fill:r.c||css('--s1soft')},s);
-  if(r.lo!=null){ el('line',{x1:x(r.lo),x2:x(r.hi),y1:y+11,y2:y+11,stroke:css('--ink'),'stroke-width':1.5},s); }
-  txt(s,(r.lo!=null?x(r.hi):x(r.v))-6,y+16,r.v.toFixed(1),{'text-anchor':'end',class:'ink','font-weight':r.bold?700:400});
-  const hit=el('rect',{x:0,y:y-4,width:W,height:rowH-4,fill:'transparent'},s); hit.addEventListener('mousemove',e=>showTip(e,r.tip)); hit.addEventListener('mouseleave',hideTip); }); }
-
-bars('c_cmp',[
- {n:'אצלך, לפני הריצה',v:D.ins.per_run.median,lo:D.ins.per_run.q25,hi:D.ins.per_run.q75,c:css('--s1'),bold:1,tip:`חציון על ${D.ins.dev_runs} ריצות שהמודל לא ראה<br>רבעונים ${D.ins.per_run.q25.toFixed(1)} עד ${D.ins.per_run.q75.toFixed(1)}`},
- {n:'אצלך, עם כיול תוך כדי ריצה',v:D.ins.per_run.median_live,lo:D.ins.per_run.q25_live,hi:D.ins.per_run.q75_live,c:css('--s1'),bold:1,tip:'מהדקה השנייה של כל ריצה'},
- {n:'במחקר של Apple',v:6.1,lo:4.4,hi:8.8,tip:'Nazaret et al. 2023, חציון לאימון, רבעונים 4.4 עד 8.8'},
- {n:'שעון יד מול רצועת חזה (ריצה)',v:6.5,c:css('--neutral'),tip:'Garmin Forerunner 945 מול Polar H10, Thomas et al.'},
- {n:'אותו אדם, אותה מהירות, יום אחר',v:5,lo:3,hi:7,c:css('--neutral'),tip:'Lamberts et al. 2004, במעבדה: 5±2 פעימות'}],12);
-
+__JS__
+bars('c_cmp',cmpRows(D.ins),12);
 bars('c_ladder',D.ladder.map((r,i)=>({n:r.n,v:r.v,c:i===D.ladder.length-1?css('--s1'):css('--s1soft'),bold:i===D.ladder.length-1,tip:`${r.n}<br>טעות ממוצעת ${r.v.toFixed(2)} פעימות`})),16);
-
-// Heat bands: dot + 95% interval, zero line.
-(function(){ const B=D.ins.heat.bands; const W=880,H=300,L=50,R=20,T=14,Bm=58; const s=svgIn('c_heat',W,H);
- const lo=Math.min(...B.map(b=>b.offset-1.96*b.se))-1, hi=Math.max(...B.map(b=>b.offset+1.96*b.se))+1; const a=Math.floor(lo/4)*4, c=Math.ceil(hi/4)*4;
- const X=i=>L+(W-L-R)*(i+0.5)/B.length, Y=v=>T+(H-T-Bm)*(1-(v-a)/(c-a));
- for(let v=a;v<=c;v+=4){ el('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:v===0?css('--ink2'):css('--grid')},s); txt(s,L-8,Y(v)+4,(v>0?'+':'')+v,{'text-anchor':'end'}); }
- B.forEach((b,i)=>{ const x=X(i); el('line',{x1:x,x2:x,y1:Y(b.offset-1.96*b.se),y2:Y(b.offset+1.96*b.se),stroke:css('--s2'),'stroke-width':2,'stroke-linecap':'round'},s);
-  el('circle',{cx:x,cy:Y(b.offset),r:6,fill:css('--s2'),stroke:css('--surface'),'stroke-width':2},s);
-  txt(s,x,H-38,b.band+'°',{'text-anchor':'middle',direction:'ltr'}); txt(s,x,H-22,b.runs+' ריצות',{'text-anchor':'middle',direction:'rtl','font-size':11});
-  const hit=el('rect',{x:x-40,y:T,width:80,height:H-T-Bm,fill:'transparent'},s); hit.addEventListener('mousemove',e=>showTip(e,`${b.band}° מורגש · ${b.runs} ריצות<br>דופק מעל הצפוי לקצב: <b>${(b.offset>0?'+':'')+b.offset.toFixed(1)}</b><br>טווח 95%: ${(b.offset-1.96*b.se).toFixed(1)} עד ${(b.offset+1.96*b.se).toFixed(1)}`)); hit.addEventListener('mouseleave',hideTip); });
- txt(s,(W)/2,H-2,'טמפרטורה מורגשת',{'text-anchor':'middle'}); })();
-
-// Pace at HR 150 over time (heat-corrected trend + runs).
-(function(){ const P=D.fit.per_run.filter(r=>r.adj_s_km!=null); const ts=P.map(r=>new Date(r.date).getTime());
- const W=880,H=300,L=52,R=12,T=10,B=34; const s=svgIn('c_t',W,H);
- const v=P.map(r=>r.adj_s_km).sort((a,b)=>a-b); const lo=v[Math.floor(v.length*.03)]-5, hi=v[Math.floor(v.length*.97)]+5;
- const t0=Math.min(...ts),t1=Math.max(...ts); const X=t=>L+(W-L-R)*(t-t0)/(t1-t0), Y=q=>T+(H-T-B)*((Math.min(hi,Math.max(lo,q))-lo)/(hi-lo));
- for(let q=Math.ceil(lo/30)*30;q<=hi;q+=30){ el('line',{x1:L,x2:W-R,y1:Y(q),y2:Y(q),stroke:css('--grid')},s); txt(s,L-6,Y(q)+4,mmss(q),{'text-anchor':'end'}); }
- const d=new Date(t0); d.setDate(1); d.setMonth(d.getMonth()+1); while(d.getTime()<=t1){ txt(s,X(d.getTime()),H-12,`${d.getMonth()+1}/${String(d.getFullYear()).slice(2)}`,{'text-anchor':'middle'}); d.setMonth(d.getMonth()+3); }
- P.forEach((r,i)=>{ const c=el('circle',{cx:X(ts[i]),cy:Y(r.adj_s_km),r:3.5,fill:css('--neutral'),'fill-opacity':.4},s);
-  c.addEventListener('mousemove',e=>showTip(e,`${r.date}<br>קצב בדופק 150: <b>${mmss(r.adj_s_km)}</b> (מתוקן לחום)<br>בפועל: ${mmss(r.pace_run_s_km)} לק"מ בדופק ${Math.round(r.hr_mean)}`)); c.addEventListener('mouseleave',hideTip); });
- let p=''; P.forEach((r,i)=>{ if(r.trend_adj_s_km==null||r.trend_n<3) return; p+=(p===''?'M':'L')+X(ts[i]).toFixed(1)+','+Y(r.trend_adj_s_km).toFixed(1); }); el('path',{d:p,fill:'none',stroke:css('--s1'),'stroke-width':2.4},s);
- document.getElementById('lg_t').innerHTML=`<span><i style="background:${css('--neutral')}"></i>ריצה</span><span><i style="background:${css('--s1')}"></i>חציון 4 שבועות, מתוקן לחום</span>`;
- txt(s,4,T+4,'דק\' לק"מ',{'text-anchor':'start'}); })();
+bandChart('c_heat',heatRows(D.ins),heatTip,{signed:1});
+paceTrend('c_t','lg_t',D.fit.per_run);
 </script></body></html>"""
 
 
@@ -216,7 +222,7 @@ def main():
     mmss = lambda v: f"{int(v // 60)}:{int(round(v % 60)):02d}"
     data = {"ins": ins, "ladder": ladder, "fit": {"per_run": fit["per_run"]}}
     rep_ = {
-        "__CSS__": CSS, "__RUNS__": str(res["runs"]), "__FROM__": res["dev_from"], "__TO__": res["hold_to"],
+        "__CSS__": CSS, "__JS__": JS, "__RUNS__": str(res["runs"]), "__FROM__": res["dev_from"], "__TO__": res["hold_to"],
         "__E_PRE__": f"{ins['per_run']['median']:.1f}", "__E_PRE_Q1__": f"{ins['per_run']['q25']:.1f}", "__E_PRE_Q3__": f"{ins['per_run']['q75']:.1f}",
         "__E_LIVE__": f"{ins['per_run']['median_live']:.1f}", "__PACE150__": mmss(runs[-1]["trend_s_km"]),
         "__FACTORS__": factors, "__HEAT__": f"{heat['bpm_per_c']:.1f}", "__HEAT_LO__": f"{heat['lo']:.1f}", "__HEAT_HI__": f"{heat['hi']:.1f}",
